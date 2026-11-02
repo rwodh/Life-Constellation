@@ -53,6 +53,12 @@ export default tseslint.config(
     },
   },
 
+  // 4b. ES-module Node scripts (build scripts, video tools)
+  {
+    files: ["video/tools/**/*.mjs", "packages/*/scripts/**/*.mjs"],
+    languageOptions: { sourceType: "module", globals: { ...globals.node } },
+  },
+
   // 5. Determinism: engine and layout source must not read clocks, randomness, timers or the DOM
   {
     files: ["packages/engine/src/**", "packages/layout/src/**"],
@@ -81,9 +87,9 @@ export default tseslint.config(
     },
   },
 
-  // 6. The v0 compatibility shim is the one engine file allowed to touch the DOM
+  // 6. The v0 compatibility shim and its bundle entry are the only engine files allowed to touch the DOM
   {
-    files: ["packages/engine/src/compat.ts"],
+    files: ["packages/engine/src/compat.ts", "packages/engine/src/compat-entry.ts"],
     rules: {
       "no-restricted-globals": [
         "error",

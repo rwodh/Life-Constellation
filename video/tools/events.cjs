@@ -6,7 +6,7 @@ const vm = require("vm");
 
 const root = path.join(__dirname, "..");
 global.window = global;
-for (const f of ["cast.js", "life.js"]) vm.runInThisContext(fs.readFileSync(path.join(root, f), "utf8"), { filename: f });
+for (const f of ["cast.js", "vendor/life-engine.js"]) vm.runInThisContext(fs.readFileSync(path.join(root, f), "utf8"), { filename: f });
 
 const core = LifeCore.create(window.LIFE);
 const ev = core.events();

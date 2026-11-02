@@ -4,3 +4,4 @@
 *.jpeg binary
 *.mp4 binary
 *.woff2 binary
+video/vendor/** linguist-generated=true

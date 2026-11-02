@@ -126,7 +126,7 @@ A constellation is one **view** of the owner's relationships over time, compiled
 | Phase | Goal | Done when |
 |---|---|---|
 | **0. Repo** | git and GitHub. Move the HyperFrames project into `video/`. Add these docs. | Pushed, and the CI lint runs. |
-| **1. Engine** | Port `life.js` to `packages/engine` (TypeScript). Add determinism tests (the same `t` gives the same pixels). Make `cast` a typed input. | The video/ render is pixel-identical (decoded RGBA) to v0 at the sampled times, and ffmpeg framemd5 matches for the full render (ADR-0006). |
+| **1. Engine** | Port `life.js` to `packages/engine` (TypeScript). Add determinism tests (the same `t` gives the same pixels). Make `cast` a typed input. | The video/ render is pixel-identical (decoded RGBA) to v0 at the sampled times, and ffmpeg framemd5 matches for the full render (ADR-0006). After Handoff 1.3 the reference is v0 with the Q6 fix (ADR-0006 amendment, ADR-0009). |
 | **2. Layout** | `packages/layout`: auto-layout and the validator. | The owner's cast and a second synthetic today-mode cast lay out automatically with 0 validator issues, and look as good as the hand layout (ADR-0005). |
 | **3. Export spike** | WebCodecs and muxer in a worker. Measure Chrome, Edge, Firefox and Safari (desktop and iOS), plus one mid-range Android phone. | A decision record, with the fallback chosen. |
 | **4. Web MVP** | Landing, editor, palettes, live preview, IndexedDB drafts, MP4 download. | A new visitor makes and downloads a video in under 5 minutes. |
