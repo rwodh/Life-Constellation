@@ -20,3 +20,7 @@ Thumbs.db
 # Secrets
 .env*
 !.env.example
+
+# Engine browser-test failure frames
+packages/engine/test/__artifacts__/
+.vitest/

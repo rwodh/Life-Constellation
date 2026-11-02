@@ -1,0 +1,74 @@
+/* Evaluates v0 browser-global scripts (cast.js, life.js) in an isolated namespace. */
+import type { CastInput, RGB, Vec2 } from "../../src/index.js";
+
+/** Runs a cast.js-style script (`window.LIFE = {...}`) and returns its cast. */
+export function loadCastScript(src: string): CastInput {
+  const shim: { LIFE?: CastInput } = {};
+  new Function("window", src)(shim);
+  if (!shim.LIFE) throw new Error("script did not set window.LIFE");
+  return shim.LIFE;
+}
+
+/** The parts of a v0 core person the tests read. v0 copies every cast field onto it. */
+export interface V0Person {
+  readonly [field: string]: unknown;
+  readonly index: number;
+  readonly id: string;
+  readonly kind: string;
+  readonly phase: number;
+  readonly moves: readonly { at: number; to: number; dur: number }[];
+  readonly sA: number;
+  readonly eA: number;
+  readonly alive: boolean;
+  readonly selfStar?: boolean;
+  readonly dies?: number;
+  readonly rgb?: RGB;
+}
+export interface V0Core {
+  readonly W: number;
+  readonly H: number;
+  readonly NOW_Y: number;
+  readonly PXY: number;
+  readonly VIEW_PAST: number;
+  readonly END: number;
+  readonly CLOCK: number;
+  readonly PRE: number;
+  readonly mode: string;
+  readonly people: V0Person[];
+  readonly byId: Record<string, V0Person>;
+  readonly order: string[];
+  readonly AGE_TABLE: number[];
+  readonly tEnd: number;
+  readonly tConst: number;
+  readonly tText: number;
+  readonly tFade: number;
+  readonly duration: number;
+  readonly nSeg: number;
+  readonly consts: Record<string, number>;
+  xAt(q: V0Person, a: number): number;
+  ageAt(t: number): number;
+  tAt(a: number): number;
+  density(a: number): number;
+  headAge(q: V0Person, t: number): number;
+  drift(q: V0Person, t: number): Vec2;
+  nodePos(q: V0Person, t: number): Vec2;
+  events(): { t: number; what: string }[];
+}
+export interface V0Renderer {
+  draw(t: number): void;
+  redraw(): void;
+}
+export interface V0 {
+  LifeCore: { create(cast: CastInput): V0Core };
+  LifeRender?: {
+    create(canvas: HTMLCanvasElement, core: V0Core): V0Renderer;
+    loadFonts(): Promise<unknown>;
+  };
+}
+
+/** Evaluates v0 life.js with a fresh namespace per call. Pass `doc` to get the renderer too. */
+export function loadV0(src: string, doc?: Document): V0 {
+  const ns = {} as V0;
+  new Function("window", "document", src)(ns, doc);
+  return ns;
+}
