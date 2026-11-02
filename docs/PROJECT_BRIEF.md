@@ -1,6 +1,6 @@
 # Life Constellation — Project Brief
 
-*For Claude Chat (planning and review) and Claude Code (implementation). Last updated 2026-11-02.*
+*For Claude Chat (planning and review) and Claude Code (implementation). Last updated 2026-11-02 (decisions: docs/DECISIONS.md).*
 
 ## 1. What exists today (v0, working)
 
@@ -8,6 +8,8 @@ A personal 132.5 s vertical video (1080×1920, 30 fps, no audio) that tells a li
 - Every person is a glowing line climbing a starry sky. The camera follows the owner's age.
 - People join, cross briefly, leave (bend off the edge), or die. Those who die rise and become stars.
 - At the end the stars, and in "today" mode the living heads too, join into a constellation. Then the title appears and the video fades to black.
+
+Since Handoff 0.1 these files live in video/.
 
 | File | What it is |
 |---|---|
@@ -42,7 +44,7 @@ Turn the personal video into a **public web app**. A visitor sees the original v
 **Editor**
 1. **You**: name, birth year (and month, optional), and the ending mode:
    - "Up to today": the default, and the real option.
-   - "Whole life": a story ending, which needs an explicit opt-in because it invents the future.
+   - "Whole life": a story ending, which needs an explicit opt-in because it invents the future. Not in the MVP (ADR-0005).
 2. **People list**: add, edit, delete and reorder. For each person:
    - name
    - relationship (a preset with an icon: grandparent, parent, sibling, partner, child, friend, first love, coworker, other)
@@ -72,9 +74,10 @@ Turn the personal video into a **public web app**. A visitor sees the original v
 ## 4. Proposed architecture (to confirm in planning)
 
 ```
-apps/web          Next.js or Vite + React + TypeScript: landing, editor, preview, export UI
+apps/web          Vite + React + TypeScript (ADR-0003): landing, editor, preview, export UI
 packages/engine   life.js ported to TS: core (pure) + renderer (canvas), no DOM in core
 packages/layout   NEW: auto-layout (columns, moves, stars, endPos) + validator (overlaps, crossings)
+packages/model    LATER (Phase 2): Story graph types, validation, compile → CastInput (ADR-0001 A3)
 packages/export   WebCodecs video encode + audio mux → MP4, in a Web Worker with OffscreenCanvas
 video/            the current HyperFrames project (kept for the owner's renders and as reference)
 ```
@@ -86,7 +89,7 @@ video/            the current HyperFrames project (kept for the owner's renders 
 
 Determinism is already guaranteed, so all three produce the same frames.
 
-**Export, MVP recommendation: client-side.** The worker renders each frame to an OffscreenCanvas, encodes it with WebCodecs `VideoEncoder` (H.264), encodes the audio with `AudioEncoder`, and muxes the result to MP4 with a muxer library (evaluate Mediabunny or mp4-muxer).
+**Export, MVP recommendation: client-side.** The worker renders each frame to an OffscreenCanvas, encodes it with WebCodecs `VideoEncoder` (H.264), encodes the audio with `AudioEncoder`, and muxes the result to MP4 with a muxer library (Mediabunny, ADR-0004).
 - Pros: no server cost, private by design, scales for free.
 - **Risk:** Safari/iOS WebCodecs and audio-encoding support, and phone speed. A Phase 3 spike must measure these and pick a fallback: either `MediaRecorder` on `canvas.captureStream()` in real time, or a server render queue (headless Chrome + HyperFrames + ffmpeg) later.
 
@@ -123,8 +126,8 @@ A constellation is one **view** of the owner's relationships over time, compiled
 | Phase | Goal | Done when |
 |---|---|---|
 | **0. Repo** | git and GitHub. Move the HyperFrames project into `video/`. Add these docs. | Pushed, and the CI lint runs. |
-| **1. Engine** | Port `life.js` to `packages/engine` (TypeScript). Add determinism tests (the same `t` gives the same pixels). Make `cast` a typed input. | The `video/` render is byte-identical to the v0 frames at the sampled times. |
-| **2. Layout** | `packages/layout`: auto-layout and the validator. | Both existing casts lay out automatically with 0 validator issues, and look as good as the hand layout. |
+| **1. Engine** | Port `life.js` to `packages/engine` (TypeScript). Add determinism tests (the same `t` gives the same pixels). Make `cast` a typed input. | The video/ render is pixel-identical (decoded RGBA) to v0 at the sampled times, and ffmpeg framemd5 matches for the full render (ADR-0006). |
+| **2. Layout** | `packages/layout`: auto-layout and the validator. | The owner's cast and a second synthetic today-mode cast lay out automatically with 0 validator issues, and look as good as the hand layout (ADR-0005). |
 | **3. Export spike** | WebCodecs and muxer in a worker. Measure Chrome, Edge, Firefox and Safari (desktop and iOS), plus one mid-range Android phone. | A decision record, with the fallback chosen. |
 | **4. Web MVP** | Landing, editor, palettes, live preview, IndexedDB drafts, MP4 download. | A new visitor makes and downloads a video in under 5 minutes. |
 | **5. Music** | Licensed library, upload, mixing and fades in the export. | Exported MP4s have correct audio and length on all target browsers. |
@@ -139,10 +142,4 @@ A constellation is one **view** of the owner's relationships over time, compiled
 3. **Auto-layout quality.** Crowded years, like the owner's at 18 to 19 with 9 people on screen, are the hard test cases.
 4. **Sensitive content.** These are real names of real people, including deaths. Default to local-only, never invent deaths unless "whole life" is chosen, and never make anything public by default.
 5. **Fonts for other scripts.** Devanagari, Arabic and CJK names need Noto fallbacks and RTL handling.
-6. **Open decisions for planning:**
-   - framework (Next.js vs Vite)
-   - monorepo tool (pnpm workspaces vs Turborepo)
-   - muxer library
-   - whether the MVP ships the "whole life" mode
-   - the name and domain
-   - the business model, if any
+6. **Open decisions for planning:** Decided 2026-11-02 (docs/DECISIONS.md): Vite (ADR-0003), pnpm workspaces (ADR-0002), Mediabunny (ADR-0004), MVP without "whole life" (ADR-0005). Still open: the name and domain, the business model.

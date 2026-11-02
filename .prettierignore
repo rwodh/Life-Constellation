@@ -1,0 +1,7 @@
+video/
+packages/engine/test/reference/
+pnpm-lock.yaml
+*.md
+**/dist
+**/coverage
+.baseline/

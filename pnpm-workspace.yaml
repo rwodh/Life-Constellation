@@ -1,0 +1,10 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "video"
+
+# Supply chain (ADR-0007): only install versions published at least a day ago.
+minimumReleaseAge: 1440
+
+# Dependency build scripts are blocked by default; allowlist here only what is needed.
+onlyBuiltDependencies: []
