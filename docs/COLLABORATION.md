@@ -6,14 +6,14 @@
  │  (planner /   │  2. handoff    │ Handoff (markdown)    │                       │ (this repo)  │
  │   reviewer)   │ ◀───────────── │ Implementation Report │ ◀──────────────────── │              │
  └──────┬────────┘  4. review     └──────────────────────┘    report + diff      └──────▲───────┘
-        │ 5. review → ChatGPT: evaluate, correct, plan next  →  approved corrections ────┘
+        │ 5. approved corrections + next handoff  ──────────────────────────────────────────┘
 ```
 
 1. **Claude Chat**: feature planning, technical exploration and architecture decisions.
 2. **Claude Chat**: writes a concise, technically complete **Implementation Handoff** (template below).
 3. **Claude Code**: implements, tests, and replies with an **Implementation Report** (template below).
 4. **Claude Chat**: reviews the report, diff, tests, architecture, performance, security and deployment.
-5. **ChatGPT**: evaluates and corrects Claude's review and plans what's next. Claude Code implements the approved corrections.
+5. **Claude Chat**: approves the PR or lists the exact corrections, and writes the next handoff. Claude Code implements the corrections on the same branch.
 
 One handoff = one branch = one pull request. Keep each handoff small enough to review in one sitting.
 
