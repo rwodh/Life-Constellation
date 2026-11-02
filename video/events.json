@@ -1,0 +1,97 @@
+{
+  "duration": 132.5,
+  "events": [
+    {
+      "t": 2.4,
+      "what": "Me is born"
+    },
+    {
+      "t": 25,
+      "what": "Sister arrives"
+    },
+    {
+      "t": 40.9,
+      "what": "Childhood friend crosses (child1)"
+    },
+    {
+      "t": 42.7,
+      "what": "Childhood friend crosses (child2)"
+    },
+    {
+      "t": 44.9,
+      "what": "Childhood friend crosses (child3)"
+    },
+    {
+      "t": 65,
+      "what": "School friend crosses (school1)"
+    },
+    {
+      "t": 66.8,
+      "what": "School friend crosses (school2)"
+    },
+    {
+      "t": 68.6,
+      "what": "School friend crosses (school3)"
+    },
+    {
+      "t": 77.2,
+      "what": "Grandpa rises"
+    },
+    {
+      "t": 78.6,
+      "what": "Grandpa is a star"
+    },
+    {
+      "t": 79.1,
+      "what": "College friend arrives"
+    },
+    {
+      "t": 80.8,
+      "what": "College friend arrives"
+    },
+    {
+      "t": 86,
+      "what": "Best friend arrives"
+    },
+    {
+      "t": 91.1,
+      "what": "College friend leaves (college1)"
+    },
+    {
+      "t": 91.1,
+      "what": "College friend leaves (college2)"
+    },
+    {
+      "t": 92.5,
+      "what": "First love arrives"
+    },
+    {
+      "t": 97.8,
+      "what": "First love leaves (firstlove)"
+    },
+    {
+      "t": 115,
+      "what": "today, before the end"
+    },
+    {
+      "t": 116.9,
+      "what": "flare"
+    },
+    {
+      "t": 119,
+      "what": "heads in place"
+    },
+    {
+      "t": 123.8,
+      "what": "constellation drawn"
+    },
+    {
+      "t": 126.3,
+      "what": "title"
+    },
+    {
+      "t": 131.9,
+      "what": "fade to black"
+    }
+  ]
+}

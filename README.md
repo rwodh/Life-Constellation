@@ -4,18 +4,36 @@ A life told as lines of light: every person is a glowing line climbing a starry 
 
 ![Ending](docs/frames/ending.jpg)
 
-## Status
+## Repo layout
 
-v0 works: a 1080×1920 video rendered with [HyperFrames](https://hyperframes.heygen.com). The next step is a public web app where anyone can build, preview and download their own. See [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) for the plan and [docs/COLLABORATION.md](docs/COLLABORATION.md) for how work flows between planning and implementation.
+```
+apps/        web app (Phase 4)
+packages/    engine (Phase 1), layout (Phase 2), model (Phase 2), export (Phase 3)
+video/       the HyperFrames project for the owner's renders (v0)
+docs/        brief, collaboration workflow, decision log, handoffs
+```
 
-## Run the v0 video
+## Getting started
+
+1. Node 24: `nvm use` (reads `.nvmrc`).
+2. pnpm 10: `corepack enable`, or `npm i -g pnpm@10`.
+3. `pnpm install`
+4. `pnpm check` (lint, format check, typecheck, tests)
+
+## Make the v0 video
 
 ```bash
-node tools/events.cjs          # age table, event times, syncs the duration
-npm run check                  # HyperFrames lint + runtime checks
-npm run dev                    # preview in the HyperFrames studio
+cd video
+node tools/events.cjs
+npm run check
+npm run dev
 npx hyperframes@0.9.2 render --fps 30 --quality delivery -o renders/life-constellation.mp4
 ```
 
-`cast.js` holds the people and `life.js` is the engine. Every frame is a pure function of time.
-On Windows, render to a short output path if you hit `ENAMETOOLONG`.
+See [video/README.md](video/README.md) for details.
+
+## Docs
+
+- [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md): scope, architecture, roadmap
+- [docs/COLLABORATION.md](docs/COLLABORATION.md): how planning, implementation and review flow
+- [docs/DECISIONS.md](docs/DECISIONS.md): the decision log (ADRs)
