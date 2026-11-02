@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": [],
+    "noEmit": true
+  },
+  "files": [
+    "src/constants.ts",
+    "src/math.ts",
+    "src/color.ts",
+    "src/types.ts",
+    "src/validate.ts",
+    "src/core.ts",
+    "src/scene.ts",
+    "src/labels.ts",
+    "src/index.ts"
+  ]
+}

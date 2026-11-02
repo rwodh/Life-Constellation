@@ -19,6 +19,8 @@ export default tseslint.config(
       "video/.hyperframes/**",
       ".baseline/**",
       "packages/engine/test/reference/**",
+      "packages/engine/test/fixtures/*.cast.js",
+      "**/.vitest/**",
     ],
   },
 

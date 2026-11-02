@@ -19,6 +19,15 @@ Every frame is a pure function of `t`. Banned in engine and layout source (enfor
 `Math.random`, `Date.now`, `performance.now`, `Date`, timers, `requestAnimationFrame`, DOM globals.
 Use the seeded `mulberry32` only.
 
+## Engine (`packages/engine`)
+- `core` (pure, no DOM lib), `scene` + `labels` (pure, injected text measure), `render` (canvas only,
+  injected surfaces and fonts), `validate`, `types`. Public entry `@lc/engine`; renderer `@lc/engine/render`.
+- Until Handoff 1.2 is merged, the mechanical-port rules hold: same arithmetic and canvas calls as v0,
+  constants verbatim, `||` defaults kept, no bug fixes or visual changes.
+- `test/reference/life.v0.js` is frozen: never edit it.
+- An intentional pixel change needs its own PR that updates the reference tests on purpose.
+- Tests: `pnpm --filter @lc/engine test` (node + coverage), `test:browser` (pixel equivalence), `perf`.
+
 ## Privacy
 - No real user data in fixtures or examples. Use generic roles (Mom, Friend, ...).
 - Never invent deaths for real living people.
