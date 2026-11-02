@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400&family=Inter:wght@500;600;700&display=swap"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #03061a;
+      }
+      #sky {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 1080px;
+        height: 1920px;
+      }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-lwsh" id="root" data-composition-id="main" data-start="0" data-duration="132.5" data-width="1080" data-height="1920">
+      <canvas data-hf-id="hf-a0s0" id="sky" class="clip" data-layout-allow-overflow width="1080" height="1920" data-start="0" data-duration="132.5"></canvas>
+    </div>
+    <script src="cast.js"></script>
+    <script src="life.js"></script>
+    <script>
+      const core = LifeCore.create(window.LIFE);
+      const sky = LifeRender.create(document.getElementById("sky"), core);
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady.fonts = LifeRender.loadFonts().then(() => sky.redraw());
+      window.addEventListener("hf-seek", (e) => sky.draw(e.detail.time));
+      sky.draw(0);
+      // The canvas is drawn from hf-seek; this empty timeline only gives the film its length.
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.to({}, { duration: core.duration });
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
