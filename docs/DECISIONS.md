@@ -1,6 +1,6 @@
 # Decision log
 
-ADR style: context, decision, consequences. Status: **Accepted, 2026-11-02**, unless noted.
+ADR style: context, decision, consequences. Status: **Accepted, 2026-11-02**, unless noted (ADR-0010 and ADR-0011: 2026-11-03).
 This file is the source for every "per ADR-000N" reference in the brief and the handoffs.
 
 | ADR | Decision |
@@ -10,10 +10,12 @@ This file is the source for every "per ADR-000N" reference in the brief and the 
 | [0003](#adr-0003-web-framework-vite--react--typescript-spa) | Vite + React + TypeScript SPA (not Next.js) |
 | [0004](#adr-0004-muxer-mediabunny) | Mediabunny (mp4-muxer is deprecated) |
 | [0005](#adr-0005-mvp-ending-modes-up-to-today-only) | MVP ships "Up to today" only; "Whole life" deferred |
-| [0006](#adr-0006-engine-port-contract) | Engine port contract: mechanical port, pixel equivalence, DOM-free renderer; Phase 1 = 1.1, 1.2, 1.3 |
+| [0006](#adr-0006-engine-port-contract) | Engine port contract: pixel equivalence, DOM-free renderer; Phase 1 = 1.1–1.3 (done); renders proven by PNG sequence |
 | [0007](#adr-0007-tooling-baseline) | Node 24, pnpm 10, strict TS, ESLint + Prettier with determinism rules, Vitest |
 | [0008](#adr-0008-font-loading-contract) | Font loading: per-font `load()` is the signal; skip `fonts.ready` once `status` is `"loaded"` |
 | [0009](#adr-0009-renderer-statelessness-and-input-isolation) | No context state leaks between frames; the core owns a frozen copy of its cast; no prototype-sensitive lookups |
+| [0010](#adr-0010-story-data-model-settles-adr-0001-a3) | Story data model: facts in the graph, display choices as view hints; `{ year, month? }` dates; `schemaVersion` |
+| [0011](#adr-0011-auto-layout-and-the-layout-validator) | Validator first (calibrated on the hand layout), then deterministic auto-layout; injected text measure |
 
 ---
 
@@ -69,7 +71,7 @@ private, zero-server MVP. Amendments:
   timings are identical but rasterisation and fonts differ slightly, so a Safari preview and a Chrome export
   are not pixel-identical. Tests compare within one browser build.
 
-**Consequences.** Handoff 1.1 implemented A1 and A2. Phase 2 opens with the data-model ADR (A3). A4–A7 go into
+**Consequences.** Handoff 1.1 implemented A1 and A2. Phase 2 opens with the data-model ADR (A3; settled by ADR-0010). A4–A7 go into
 the Phase 3 and 4 handoffs.
 
 ## ADR-0002 Monorepo tool: pnpm workspaces, no Turborepo yet
@@ -178,7 +180,26 @@ port has to be safe to review.
    from the 1.2 baseline must have `t > tConst`. `test/reference/life.v0.js` itself stays frozen; the oracle
    change lives in the test harness.
 
-Phase 1 is done when 1.3 is merged.
+Phase 1 is done when 1.3 is merged. **Done: PRs #2, #4 and #5, merged 2026-11-03.**
+
+**Amendment 2 (2026-11-03, after the 1.2 and 1.3 reviews): how a HyperFrames render is proven unchanged.**
+This replaces the HyperFrames half of §3 (the in-browser equivalence tests are unchanged).
+- **MP4 files are not compared.** H.264 encoding isn't repeatable here: two renders of identical frames decode
+  to different frames, so `ffmpeg -f framemd5` only tests the encoder.
+- **The proof is a PNG-sequence render:** `npx hyperframes@0.9.2 render --fps 30 --workers <n> --format png-sequence`
+  before and after, compared with `video/tools/compare-frames.mjs pngs` (decoded RGBA, every frame). Use the same
+  `--workers` value on both sides. Since 1.3 the engine is stateless, so worker chunking can't change a frame.
+- **Snapshots are a quick check only**, always taken with `--browser-gpu`.
+- **The GPU mode must match.** If the GPU probe times out, HyperFrames silently falls back to software rendering
+  and every pixel differs from a hardware run. Every proof records the GPU mode from both runs' logs (for
+  example "hardware D3D11"); a mismatch invalidates the comparison.
+- **A baseline is only as clean as the code that made it.** Pre-1.3 bundles leaked Q6 state between snapshots
+  taken on one page. If a difference appears against a baseline made before 1.3, re-take that baseline frame in
+  a fresh run before classifying it. (That is how 1.3's seven early-snapshot differences were resolved.)
+- **"Stop and report"** in a handoff means: don't change code, tests or acceptance criteria to make a
+  comparison pass. Gathering diagnostic evidence before reporting is expected.
+- **The reference from now on is the latest merged PNG sequence** (today: the 1.3 output, v0 + the Q6 fix).
+  The in-browser oracle against frozen v0 (amendment item 3) stays as the engine's regression test.
 
 ## ADR-0007 Tooling baseline
 
@@ -187,7 +208,8 @@ Phase 1 is done when 1.3 is merged.
 - ESLint (flat config) + typescript-eslint + Prettier. ESLint over Biome because `no-restricted-properties`
   expresses the determinism ban directly (`Math.random`, `Date.now`, `performance.now`), so the review
   checklist becomes a lint rule.
-- **Determinism lint** for `packages/engine/src/**` and `packages/layout/src/**`: no `Math.random`,
+- **Determinism lint** for `packages/engine/src/**`, `packages/model/src/**` (added 2026-11-03) and
+  `packages/layout/src/**`: no `Math.random`,
   `Date.now`, `performance.now`, `Date`, `setTimeout`, `setInterval`, `requestAnimationFrame`, `document`,
   `window`, `navigator` (only `packages/engine/src/compat.ts` may touch `window`/`document`).
 - Vitest: a Node project for pure code, and browser mode (stable since Vitest 4) with Playwright Chromium for
@@ -249,6 +271,129 @@ Phase 3 export adds a timeout around it that reports which spec failed `fonts.ch
 change, and only in the ring/glint/title-rule strokes. The owner's existing MP4 is unaffected if HyperFrames
 draws frames in order; Handoff 1.2 checks this by rendering v0 twice and comparing. The `layout` and `export`
 packages follow the same three rules.
+
+
+## ADR-0010 Story data model (settles ADR-0001 A3)
+
+**Context.** Brief §4 sketched `Person`, `Relationship` and `Story`. ADR-0001 A3 listed five gaps. The model has
+to serve two views: the constellation now (Phase 2–4) and a family tree later (Phase 8). It must also be safe to
+keep in IndexedDB for months and to read back after the format changes.
+
+**Decision.**
+
+1. **Pipeline.** `Story` (what the user said) → `compileTimeline(story, { asOf, palette })` (`@lc/model`) →
+   `Timeline` (ages relative to the owner, no positions) → `layoutTimeline(timeline, { measure })`
+   (`@lc/layout`) → `CastInput` (`@lc/engine`) → frames. Each stage is a pure function. The engine never sees
+   the graph, and the model never sees pixels.
+2. **Facts vs view hints.** The graph holds only facts: who exists, when they were born and died, how they
+   relate, and when a relationship started and ended. How the constellation *shows* someone (as a crosser,
+   hidden, entering from a side, a colour override) is a **view hint**, stored separately per view, so the
+   family tree never inherits a display choice.
+3. **Types** (version 1):
+   ```ts
+   type PersonId = string;            // opaque; the app generates UUIDs
+   type RelationshipId = string;
+   interface PartialDate { year: number; month?: number }   // month 1–12; no day
+   interface Person { id: PersonId; name: string; born?: PartialDate; died?: PartialDate }
+   type RelationshipKind =
+     | "parent"        // a is a parent of b (directed). The editor's "child" preset is a parent edge from owner to child.
+     | "grandparent"   // a is a grandparent of b (directed). A shortcut the family tree can later refine into two parent edges.
+     | "sibling" | "partner" | "friend" | "first-love" | "coworker" | "other";   // symmetric
+   interface Relationship {
+     id: RelationshipId; a: PersonId; b: PersonId; kind: RelationshipKind;
+     since?: PartialDate; until?: PartialDate; untilKind?: "left" | "drifted";
+   }
+   interface PersonHint {
+     personId: PersonId;
+     show?: "auto" | "cross" | "hidden";   // default "auto"
+     side?: "left" | "right";              // where they enter/leave or cross from
+     enterFrom?: PersonId;                 // whose line they branch from (overrides the default parent)
+     color?: string;                       // #RRGGBB override of the palette colour
+   }
+   interface Story {
+     schemaVersion: 1;
+     ownerId: PersonId;
+     people: Person[];                     // array order = the editor's order
+     relationships: Relationship[];
+     endMode: "today" | "whole-life";      // "whole-life" is rejected by compile in the MVP (ADR-0005)
+     durationS: number;                    // target total length: 30, 60, 90 or 130 in the editor
+     palette: string;                      // palette id; colours resolved by the caller
+     title: string;
+     lines: string[];                      // 0–2 lines
+     constellation: { hints: PersonHint[] };
+   }
+   ```
+4. **The five A3 gaps:**
+   - **Grandparent** is its own directed kind. The editor needs it without asking which parent's side; the
+     family tree can ask later and replace it with two `parent` edges.
+   - **Death is a `Person` fact** (`died`). Relationships only end by `left` or `drifted`. There is no
+     `endKind: "passed"`: a death is never stored twice.
+   - **Dates are `{ year, month? }`.** A missing month means mid-year. A date's position is
+     `year + (month − 0.5) / 12`, or `year + 0.5` without a month; an age is the difference between two
+     positions. ("today" is passed in as `asOf`, so the owner's `endAge` for born Nov 2002, today Nov 2026, is 24.0.)
+   - **Crossing is a view hint** (`show: "cross"`), not a relationship kind.
+   - **`schemaVersion`** is on every stored story. `parseStory(raw: unknown)` checks the structure of untrusted
+     data (IndexedDB, imported files) and migrates older versions step by step; version 1 has no migrations yet.
+5. **One relationship per pair of people.** A friend who becomes a partner is recorded as the relationship that
+   matters most; the history of a relationship's kind is out of scope.
+6. **Who is in the constellation:** the owner, plus everyone with a relationship to the owner whose hint isn't
+   `hidden`. People connected only through others (a parent's friend) aren't shown in the MVP.
+7. **"Today" is an input.** `compileTimeline` takes `asOf` from the caller; nothing in model, layout or engine
+   reads the clock (ADR-0007 determinism lint covers `packages/model/src` too).
+8. **No runtime dependencies.** Validation is hand-written (structural `parseStory` + semantic `validateStory`),
+   following the ADR-0009 rules (`Map`/`Set`, `Object.hasOwn`, null-prototype records).
+
+**Consequences.** The editor's "what happens" choice maps to facts plus hints: *family* and *joins* come from
+dates, *leaves* from `until`, *becomes a star* from `died`, *crosses* from the hint. People who died before the
+owner was born aren't shown yet (compile reports it). A future relationship-history feature needs a schema
+version bump. Music fields arrive with Phase 5 as version 2.
+
+## ADR-0011 Auto-layout and the layout validator
+
+**Context.** The hand layout (`x`, `moves`, `star`, `endPos`, `bend`, `order`, sides) took three rounds of
+snapshots to get right. Phase 2 must produce it automatically and judge it numerically with the engine's own
+geometry and label layout (ADR-0001 A2).
+
+**Decision.**
+1. **Validator first, then auto-layout** (Handoffs 2.2 and 2.3). The validator takes any `CastInput`, including
+   the owner's hand layout, which is the calibration reference: it was approved by eye, so the validator must
+   report **0 errors** on it, and every check must also catch a deliberately broken layout (mutation tests).
+2. **Text measurement.** Layout and validator take an injected `TextMeasure`, like the engine's labels. The
+   canonical measure is canvas `measureText` with the real fonts (the editor, a worker, and the browser test
+   project). For Node tests and tooling, `@lc/layout` ships a committed advance-width table for `FONTS.name`,
+   generated in Chromium, with a tested error bound against the real measure.
+3. **Validator.** It samples every 0.1 s from 0 to `duration` plus every event time, using the engine's
+   `smoothLabelOffsets` (what is actually drawn), `headPos`, `xAt` and `nodePos`. It merges consecutive samples
+   of the same problem into one issue with a time and age range, for editor messages like "Mom and Dad's names
+   overlap around age 18". **Errors** must be 0 to pass; **warnings** are reported. Phase 2's "0 validator
+   issues" means 0 errors. Crossings while a line enters or leaves are warnings (the owner's hand layout has
+   them: a first love walking out across other lines reads well); crossings at any other time are errors.
+4. **Auto-layout** (today mode only, ADR-0005), deterministic, no randomness:
+   - Sweep the events in age order, keeping the active non-crossing lines in left-to-right slots. The owner is
+     central. Parents flank the owner, grandparents sit outside their side, siblings and the partner sit next
+     to the owner, children sit next to their parent, and friends go toward the edges. Someone who will leave
+     is outermost on the side they exit. Ties break by the story's people order.
+   - Spread the slots evenly around x = 565, inside 130–1000 px, with spacing capped at 170 px. When the slots
+     change, emit `moves`: 0.5 years before an arrival (making room) and 0.4 years after a leave or death
+     (closing the gap), lasting 1.2 years.
+   - Edge joiners enter from their slot's side. People born from a line enter from it. Leavers exit on their
+     slot's side. Bends point toward the nearer edge. Crossers alternate direction and are staggered by
+     ≥ 0.2 years (the only age change layout may make: at most 0.4 years, and only for crossers).
+   - The constellation: the owner's node stays at the bottom (its column at `endAge`, y = 998). The other nodes
+     (living, non-crossing people and stars) sit on an elliptical loop through y 220–950: nodes whose column
+     (at the end, or at death for stars) is left of the owner's go up the left side, the rest up the right
+     side, inner columns lower. This keeps drift paths and constellation edges from crossing. `order` follows
+     the loop. (Exact angles in Handoff 2.3.)
+   - After placing, run the validator and repair (widen spacing, swap adjacent friend slots, retime moves) for a
+     bounded number of passes. Report what changed.
+5. **Quality bar.** On the owner's cast and a synthetic today-mode story: 0 errors; for each warning code, no
+   more warnings than the owner's hand layout has; plus a metrics table (minimum line gap, number of moves,
+   total move distance, label step-outs, transit crossings) and side-by-side hand/auto frames for the owner to
+   judge "looks as good".
+
+**Consequences.** The editor gets numeric warnings for free (Phase 4 shows validator issues). Star-mode
+auto-layout stays post-launch. The thresholds are recorded in `packages/layout/README.md`; changing one needs
+the calibration and mutation tests to still pass.
 
 ---
 

@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "noEmit": true,
+    "paths": { "@lc/engine": ["../engine/src/index.ts"] }
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

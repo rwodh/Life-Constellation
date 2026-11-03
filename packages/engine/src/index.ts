@@ -1,8 +1,9 @@
 /* @lc/engine public entry. DOM-free: the renderer lives in "@lc/engine/render". */
-export { W, H, NOW_Y, PXY, VIEW_PAST, FONTS } from "./constants.js";
+export * from "./constants.js";
 export type * from "./types.js";
 export {
   createCore,
+  endingSeconds,
   type Core,
   type PersonKind,
   type ResolvedMove,

@@ -1,6 +1,6 @@
 # Life Constellation — Project Brief
 
-*For Claude Chat (planning and review) and Claude Code (implementation). Last updated 2026-11-02 (decisions: docs/DECISIONS.md).*
+*For Claude Chat (planning and review) and Claude Code (implementation). Last updated 2026-11-03 (decisions: docs/DECISIONS.md).*
 
 ## 1. What exists today (v0, working)
 
@@ -76,8 +76,8 @@ Turn the personal video into a **public web app**. A visitor sees the original v
 ```
 apps/web          Vite + React + TypeScript (ADR-0003): landing, editor, preview, export UI
 packages/engine   life.js ported to TS: core (pure) + renderer (canvas), no DOM in core
-packages/layout   NEW: auto-layout (columns, moves, stars, endPos) + validator (overlaps, crossings)
-packages/model    LATER (Phase 2): Story graph types, validation, compile → CastInput (ADR-0001 A3)
+packages/layout   auto-layout Timeline → CastInput, and the layout validator (ADR-0011; Handoffs 2.2–2.3)
+packages/model    Story graph types, parsing, validation, compile → Timeline (ADR-0010; Handoff 2.1)
 packages/export   WebCodecs video encode + audio mux → MP4, in a Web Worker with OffscreenCanvas
 video/            the current HyperFrames project (kept for the owner's renders and as reference)
 ```
@@ -105,15 +105,11 @@ Determinism is already guaranteed, so all three produce the same frames.
 - Stars and `endPos` go around the constellation loop in angular order, so no lines cross.
 - The validator runs the engine's label layout numerically at every event time and reports overlaps, edge clipping and crossings. This replaces checking by eye and becomes unit tests.
 
+Settled in ADR-0011.
+
 **Data model.** Build it as a graph now so the family tree reuses it later:
 
-```ts
-Person       { id, name, birthYear?, deathYear?, color, avatar? }
-Relationship { id, from: PersonId, to: PersonId,
-               kind: "parent" | "sibling" | "partner" | "child" | "friend" | "first-love" | "coworker" | "other",
-               start?: Year, end?: Year, endKind?: "left" | "passed" | "drifted" }
-Story        { ownerId, endMode: "today" | "whole-life", palette, durationS, title, lines, music? }
-```
+See ADR-0010 for the version-1 types (Story, Person, Relationship, PersonHint, PartialDate).
 
 A constellation is one **view** of the owner's relationships over time, compiled into today's `cast.js` shape. A family tree is a second view of the same graph.
 
@@ -126,8 +122,8 @@ A constellation is one **view** of the owner's relationships over time, compiled
 | Phase | Goal | Done when |
 |---|---|---|
 | **0. Repo** | git and GitHub. Move the HyperFrames project into `video/`. Add these docs. | Pushed, and the CI lint runs. |
-| **1. Engine** | Port `life.js` to `packages/engine` (TypeScript). Add determinism tests (the same `t` gives the same pixels). Make `cast` a typed input. | The video/ render is pixel-identical (decoded RGBA) to v0 at the sampled times, and ffmpeg framemd5 matches for the full render (ADR-0006). After Handoff 1.3 the reference is v0 with the Q6 fix (ADR-0006 amendment, ADR-0009). |
-| **2. Layout** | `packages/layout`: auto-layout and the validator. | The owner's cast and a second synthetic today-mode cast lay out automatically with 0 validator issues, and look as good as the hand layout (ADR-0005). |
+| **1. Engine** | Port `life.js` to `packages/engine` (TypeScript). Add determinism tests (the same `t` gives the same pixels). Make `cast` a typed input. | The video/ render is pixel-identical (decoded RGBA) to v0 at the sampled times, and the full PNG-sequence render matches (ADR-0006 amendment 2). The reference since Handoff 1.3 is v0 with the Q6 fix (ADR-0009). **Done 2026-11-03.** |
+| **2. Layout** | `packages/model` (2.1), the layout validator (2.2), auto-layout (2.3). | The owner's cast and a second synthetic today-mode cast lay out automatically with 0 validator issues, and look as good as the hand layout (ADR-0005). "Issues" means validator errors; warnings may not exceed the hand layout's (ADR-0011). |
 | **3. Export spike** | WebCodecs and muxer in a worker. Measure Chrome, Edge, Firefox and Safari (desktop and iOS), plus one mid-range Android phone. | A decision record, with the fallback chosen. |
 | **4. Web MVP** | Landing, editor, palettes, live preview, IndexedDB drafts, MP4 download. | A new visitor makes and downloads a video in under 5 minutes. |
 | **5. Music** | Licensed library, upload, mixing and fades in the export. | Exported MP4s have correct audio and length on all target browsers. |

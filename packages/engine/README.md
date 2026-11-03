@@ -35,6 +35,11 @@ const renderer = createRenderer(canvas.getContext("2d")!, core, {
 renderer.draw(12.5);
 ```
 
+`@lc/engine` also exports every constant in `constants.ts` (`W`, `H`, `NOW_Y`, `PXY`, `ENTER_DUR`,
+`LEAVE_DUR`, `BEND_DUR`, the ending timings, `FONTS`) and `endingSeconds(nSeg)`: the seconds from the clock
+stopping to the end of the film for an `order` of `nSeg` segments, so `core.duration` is
+`clockSeconds + endingSeconds(nSeg)` rounded to 0.1 s. `@lc/model` uses it to fit the clock to a target length.
+
 ## Tests
 
 | Command | Project | What |

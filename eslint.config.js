@@ -59,9 +59,9 @@ export default tseslint.config(
     languageOptions: { sourceType: "module", globals: { ...globals.node } },
   },
 
-  // 5. Determinism: engine and layout source must not read clocks, randomness, timers or the DOM
+  // 5. Determinism: engine, model and layout source must not read clocks, randomness, timers or the DOM
   {
-    files: ["packages/engine/src/**", "packages/layout/src/**"],
+    files: ["packages/engine/src/**", "packages/model/src/**", "packages/layout/src/**"],
     rules: {
       "no-restricted-properties": [
         "error",

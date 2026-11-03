@@ -1,0 +1,147 @@
+/* The second Phase 2 reference story (Handoff 2.1): a fictional family with generic roles, crowded at
+ * ages 17–19 like the owner's. No real people; the only death is the fictional Grandpa's. */
+import type { Hex } from "@lc/engine";
+import type { Story } from "../../src/index.js";
+
+export const SYNTHETIC_AS_OF = { year: 2026, month: 11 } as const;
+
+export const TEST_PALETTE: readonly Hex[] = [
+  "#FFA45C",
+  "#C9A0FF",
+  "#FF7FA8",
+  "#4D9BFF",
+  "#6FE3C1",
+  "#5CE1E6",
+  "#FFB38A",
+  "#F3A6FF",
+  "#9DB4FF",
+  "#5FD08A",
+  "#E8CF9A",
+  "#FF9F43",
+  "#B8F2FF",
+  "#B6F25A",
+  "#FF4F5E",
+  "#FF8AD8",
+  "#7FE8FF",
+];
+
+/** A fresh copy on every call, so no test can leak changes into another. */
+export function syntheticFamily(): Story {
+  return {
+    schemaVersion: 1,
+    ownerId: "me",
+    people: [
+      { id: "me", name: "Me", born: { year: 1990, month: 3 } },
+      { id: "grandpa", name: "Grandpa", died: { year: 2000, month: 6 } },
+      { id: "grandma", name: "Grandma" },
+      { id: "mom", name: "Mom" },
+      { id: "dad", name: "Dad" },
+      { id: "brother", name: "Big brother", born: { year: 1987, month: 9 } },
+      { id: "sister", name: "Little sister", born: { year: 1993, month: 8 } },
+      { id: "kg", name: "Kindergarten friend" },
+      { id: "neighbour", name: "Neighbour kid" },
+      { id: "school1", name: "School friend" },
+      { id: "school2", name: "School friend" },
+      { id: "firstlove", name: "First love" },
+      { id: "college", name: "College friend" },
+      { id: "best", name: "Best friend" },
+      { id: "mentor", name: "Mentor" },
+      { id: "partner", name: "Partner" },
+      { id: "coworker", name: "Coworker" },
+      { id: "child", name: "Child", born: { year: 2019, month: 11 } },
+    ],
+    relationships: [
+      { id: "r-grandpa", a: "grandpa", b: "me", kind: "grandparent" },
+      { id: "r-grandma", a: "grandma", b: "me", kind: "grandparent" },
+      { id: "r-mom", a: "mom", b: "me", kind: "parent" },
+      { id: "r-dad", a: "dad", b: "me", kind: "parent" },
+      { id: "r-brother", a: "me", b: "brother", kind: "sibling" },
+      { id: "r-sister", a: "me", b: "sister", kind: "sibling" },
+      {
+        id: "r-kg",
+        a: "me",
+        b: "kg",
+        kind: "friend",
+        since: { year: 1995, month: 9 },
+        until: { year: 1996, month: 6 },
+      },
+      {
+        id: "r-neighbour",
+        a: "me",
+        b: "neighbour",
+        kind: "friend",
+        since: { year: 1997, month: 5 },
+        until: { year: 2003, month: 7 },
+        untilKind: "left",
+      },
+      {
+        id: "r-school1",
+        a: "me",
+        b: "school1",
+        kind: "friend",
+        since: { year: 2004, month: 2 },
+        until: { year: 2004, month: 11 },
+      },
+      { id: "r-school2", a: "me", b: "school2", kind: "friend", since: { year: 2004, month: 4 } },
+      {
+        id: "r-firstlove",
+        a: "me",
+        b: "firstlove",
+        kind: "first-love",
+        since: { year: 2007, month: 4 },
+        until: { year: 2009, month: 2 },
+        untilKind: "left",
+      },
+      {
+        id: "r-college",
+        a: "me",
+        b: "college",
+        kind: "friend",
+        since: { year: 2008, month: 9 },
+        until: { year: 2012, month: 6 },
+        untilKind: "drifted",
+      },
+      { id: "r-best", a: "me", b: "best", kind: "friend", since: { year: 2008, month: 10 } },
+      {
+        id: "r-mentor",
+        a: "me",
+        b: "mentor",
+        kind: "other",
+        since: { year: 2014, month: 1 },
+        until: { year: 2020, month: 1 },
+        untilKind: "left",
+      },
+      { id: "r-partner", a: "me", b: "partner", kind: "partner", since: { year: 2015, month: 5 } },
+      {
+        id: "r-coworker",
+        a: "me",
+        b: "coworker",
+        kind: "coworker",
+        since: { year: 2016, month: 2 },
+        until: { year: 2017, month: 3 },
+      },
+      { id: "r-child", a: "me", b: "child", kind: "parent" },
+      { id: "r-mom-brother", a: "mom", b: "brother", kind: "parent" },
+      { id: "r-dad-brother", a: "dad", b: "brother", kind: "parent" },
+      { id: "r-mom-sister", a: "mom", b: "sister", kind: "parent" },
+      { id: "r-dad-sister", a: "dad", b: "sister", kind: "parent" },
+      { id: "r-partner-child", a: "partner", b: "child", kind: "parent" },
+    ],
+    endMode: "today",
+    durationS: 130,
+    palette: "test",
+    title: "Life is a journey",
+    lines: ["Some walk with you for a while.", "Others stay in your sky forever."],
+    constellation: {
+      hints: [
+        { personId: "kg", show: "cross", side: "left" },
+        { personId: "school1", show: "cross" },
+        { personId: "school2", show: "cross" },
+        { personId: "coworker", show: "cross", side: "right" },
+        { personId: "child", enterFrom: "partner" },
+      ],
+    },
+  };
+}
+
+export const SYNTHETIC_OPTIONS = { asOf: SYNTHETIC_AS_OF, palette: TEST_PALETTE } as const;

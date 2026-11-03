@@ -15,7 +15,7 @@ docs/        brief, collaboration workflow, decision log, handoffs
 Work inside `video/` follows `video/CLAUDE.md` (HyperFrames rules).
 
 ## Determinism
-Every frame is a pure function of `t`. Banned in engine and layout source (enforced by ESLint):
+Every frame is a pure function of `t`. Banned in engine, model and layout source (enforced by ESLint):
 `Math.random`, `Date.now`, `performance.now`, `Date`, timers, `requestAnimationFrame`, DOM globals.
 Use the seeded `mulberry32` only.
 
@@ -30,6 +30,13 @@ Use the seeded `mulberry32` only.
 - `test/reference/life.v0.js` is frozen: never edit it.
 - Never edit `video/vendor/life-engine.js`: change `packages/engine`, then `pnpm --filter @lc/video sync-engine` (CI fails on a stale bundle).
 - Tests: `pnpm --filter @lc/engine test` (node + coverage), `test:browser` (pixel equivalence), `perf`.
+
+## Model (`packages/model`)
+- Pipeline (ADR-0010): `parseStory` (untrusted data) → `validateStory` → `compileTimeline(story, { asOf, palette })` → `Timeline`.
+- The graph holds facts (people, dates, relationships); display choices (cross, hidden, side, colour, `enterFrom`) are view hints.
+- "Today" is the `asOf` input: nothing in model, layout or engine reads the clock. Dates are `{ year, month? }`.
+- No runtime dependencies besides `@lc/engine`; ADR-0009 rules 2–3 apply (fresh frozen output, `Map`/`Set`, `Object.hasOwn`).
+- Tests: `pnpm --filter @lc/model test` (node + coverage). The synthetic reference story is `test/fixtures/synthetic-family.ts`.
 
 ## Privacy
 - No real user data in fixtures or examples. Use generic roles (Mom, Friend, ...).
