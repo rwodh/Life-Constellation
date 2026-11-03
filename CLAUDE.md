@@ -25,6 +25,7 @@ Use the seeded `mulberry32` only.
 - Until Handoff 1.2 is merged, the mechanical-port rules hold: same arithmetic and canvas calls as v0,
   constants verbatim, `||` defaults kept, no bug fixes or visual changes.
 - `test/reference/life.v0.js` is frozen: never edit it.
+- Never edit `video/vendor/life-engine.js`: change `packages/engine`, then `pnpm --filter @lc/video sync-engine` (CI fails on a stale bundle).
 - An intentional pixel change needs its own PR that updates the reference tests on purpose.
 - Tests: `pnpm --filter @lc/engine test` (node + coverage), `test:browser` (pixel equivalence), `perf`.
 

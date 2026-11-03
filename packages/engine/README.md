@@ -16,6 +16,7 @@ frames are pixel-identical to v0. Every frame is a pure function of `t`.
 | `scene.ts` | `personAlpha`, `headPos` | none |
 | `labels.ts` | `labelsAt`, `layoutLabels`, `smoothLabelOffsets` (injected `TextMeasure`) | none |
 | `render.ts` | `createRenderer`, `FONT_SPECS`, `loadFonts` | canvas only, no globals |
+| `compat.ts` | v0 `LifeCore` / `LifeRender` globals for `video/`; `compat-entry.ts` is the IIFE bundle entry | `document` only when called |
 
 `tsconfig.core.json` type-checks everything except `render.ts` without the DOM lib. That is the
 compile-time proof that the core has no DOM.
@@ -63,5 +64,8 @@ No `Math.random`, `Date.now`, `performance.now`, `Date`, timers, `requestAnimati
 - **Q6** `drawConstellation` sets `ctx.lineCap = "round"` outside `save`/`restore`. After any frame at `t ≥ tConst`, later frames stroke the open ring arcs (`arc(…, 0, 6.283)`) with round caps, so a frame depends on what was drawn before it. The strict statelessness tests are `test.fails` until the fix lands in its own PR.
 - **Q7** The text-width cache is a plain object checked with `in`, so a name like `constructor` hits `Object.prototype`.
 
-One intentional difference: `loadFonts` doesn't wait for `fonts.ready` once the set reports `"loaded"`,
-because `self.fonts.ready` never settles in Chromium workers. This affects loading only, not drawing.
+`loadFonts` follows ADR-0008: the font set is injected, it loads all 6 `FONT_SPECS` by default (v0 loaded 4;
+`compat` passes v0's 4 until Handoff 1.3), it skips `fonts.ready` once the set reports `"loaded"` (it never
+settles in Chromium workers), and it resolves to `void`. None of this changes pixels.
+
+`pnpm build` also writes `dist/life-engine.iife.js` (`scripts/build-iife.mjs`), which `video/` vendors.

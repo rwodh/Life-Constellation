@@ -5,13 +5,15 @@ This file is the source for every "per ADR-000N" reference in the brief and the 
 
 | ADR | Decision |
 |---|---|
-| [0001](#adr-0001-architecture-brief-4-confirmed-with-amendments) | Architecture in brief §4 confirmed, with 8 amendments |
+| [0001](#adr-0001-architecture-brief-4-confirmed-with-amendments) | Architecture in brief §4 confirmed, with 8 amendments (A7 measured in 1.1) |
 | [0002](#adr-0002-monorepo-tool-pnpm-workspaces-no-turborepo-yet) | pnpm workspaces; no Turborepo yet |
 | [0003](#adr-0003-web-framework-vite--react--typescript-spa) | Vite + React + TypeScript SPA (not Next.js) |
 | [0004](#adr-0004-muxer-mediabunny) | Mediabunny (mp4-muxer is deprecated) |
 | [0005](#adr-0005-mvp-ending-modes-up-to-today-only) | MVP ships "Up to today" only; "Whole life" deferred |
-| [0006](#adr-0006-engine-port-contract) | Engine port contract: mechanical port, pixel equivalence, DOM-free renderer |
+| [0006](#adr-0006-engine-port-contract) | Engine port contract: mechanical port, pixel equivalence, DOM-free renderer; Phase 1 = 1.1, 1.2, 1.3 |
 | [0007](#adr-0007-tooling-baseline) | Node 24, pnpm 10, strict TS, ESLint + Prettier with determinism rules, Vitest |
+| [0008](#adr-0008-font-loading-contract) | Font loading: per-font `load()` is the signal; skip `fonts.ready` once `status` is `"loaded"` |
+| [0009](#adr-0009-renderer-statelessness-and-input-isolation) | No context state leaks between frames; the core owns a frozen copy of its cast; no prototype-sensitive lookups |
 
 ---
 
@@ -53,11 +55,21 @@ private, zero-server MVP. Amendments:
   0.025 years with three glow passes. Phase 1 records a baseline. If a mid-range phone can't hold ≥ 55 fps at
   1080×1920, Phase 4 renders the preview at a lower internal resolution. The preview may differ from the export
   in pixels; the export may never differ from itself.
+  - **Measured in Handoff 1.1** (owner cast; Ryzen 5 7535HS laptop, Windows 11, headless Chromium 156; each
+    draw followed by a 1-px `getImageData`): v0 mean 47.9 ms / p95 82.5 ms; port mean 46.1 ms / p95 59.3 ms.
+    60 fps needs 16.7 ms, so full-resolution 60 fps preview is ~3× over budget **on a laptop**: the lever is
+    required, not optional. The number is pessimistic (headless, forced readback every frame); Phase 4 measures
+    headed Chrome with `requestAnimationFrame` and no readback before choosing the preview scale.
+  - **Export-time consequence (Phase 3).** Drawing alone is ~46 ms × 3,975 frames ≈ 3 minutes for the 132.5 s
+    owner video on this laptop, before encoding. Phones will be several times slower. The Phase 3 spike must
+    measure export time per minute of video on the device matrix, and the duration options (30 / 60 / 90 /
+    ~130 s) should be judged against it. Phase 4 perf candidates: compute the label layout once per 0.1 s grid
+    point instead of 7× per frame, memoise the parent `xAt` for `enter: <id>`, adaptive line sampling.
 - **A8. What "the same frames" means.** Same browser + same `t` → same pixels. Across browsers, positions and
   timings are identical but rasterisation and fonts differ slightly, so a Safari preview and a Chrome export
   are not pixel-identical. Tests compare within one browser build.
 
-**Consequences.** Handoff 1.1 implements A1 and A2. Phase 2 opens with the data-model ADR (A3). A4–A6 go into
+**Consequences.** Handoff 1.1 implemented A1 and A2. Phase 2 opens with the data-model ADR (A3). A4–A7 go into
 the Phase 3 and 4 handoffs.
 
 ## ADR-0002 Monorepo tool: pnpm workspaces, no Turborepo yet
@@ -152,8 +164,18 @@ port has to be safe to review.
    project stays self-contained (the HyperFrames desktop app and the skill open the folder directly). CI fails
    if the bundle is stale.
 
-**Consequences.** Phase 1 is two PRs: 1.1 (port + tests, `video/` untouched) and 1.2 (switch `video/` to the
-bundle and prove HyperFrames equivalence). v0 quirks are preserved and listed in Handoff 1.1.
+**Consequences.** v0 quirks are preserved and listed in `packages/engine/README.md`.
+
+**Amendment (2026-11-02, after the 1.1 review).** Phase 1 is three PRs, merged in this order:
+1. **1.1** port + tests (merged, PR #2).
+2. **1.2** switch `video/` to the bundle and prove HyperFrames equivalence against v0. This is the last
+   comparison against unmodified v0, so it must land **before** any intentional pixel change.
+3. **1.3** the first intentional pixel change: the Q6 context-state leak (ADR-0009). From 1.3 on, the
+   equivalence oracle is **"v0 with `ctx.lineCap = "butt"` set before every draw"**, and every frame that differs
+   from the 1.2 baseline must have `t > tConst`. `test/reference/life.v0.js` itself stays frozen; the oracle
+   change lives in the test harness.
+
+Phase 1 is done when 1.3 is merged.
 
 ## ADR-0007 Tooling baseline
 
@@ -170,6 +192,60 @@ bundle and prove HyperFrames equivalence). v0 quirks are preserved and listed in
 - Supply chain: frozen lockfile in CI, GitHub Actions pinned by commit SHA, pnpm's dependency build-script
   allowlist, and `minimumReleaseAge` if the installed pnpm supports it.
 - `.gitattributes` forces LF line endings: the owner works on Windows, and CI compares generated files byte for byte.
+
+## ADR-0008 Font loading contract
+
+**Context.** v0's `loadFonts` waited for `document.fonts.load(spec)` for each font and then for
+`document.fonts.ready`. In Handoff 1.1, `self.fonts.ready` never settled inside a Chromium 156 worker: after
+15 s `status` was `"loaded"` and `ready` was still pending, so the worker hung. Text measurement (and so label
+layout) depends on the real fonts being loaded before the first measured frame.
+
+**Decision.**
+1. `loadFonts(fonts)` resolves after every `FONT_SPECS` entry's `fonts.load(spec)` has settled, then awaits
+   `fonts.ready` **only if** `fonts.status !== "loaded"`. (Accepted as implemented in 1.1.) On the main thread
+   this is equivalent to v0: when `status` is `"loaded"`, `ready` would have resolved immediately anyway.
+2. The per-font `load()` promises are the source of truth, never `ready` alone.
+3. `loadFonts` keeps v0's behaviour of not throwing when a font fails to load (the preview should still show
+   something). **Export must not rely on that:** before encoding the first frame, the Phase 3 export worker
+   checks `fonts.check(spec)` for every `FONT_SPECS` entry and fails with a visible error if any is false.
+   An export must never silently fall back to a system font.
+4. Renderers call `redraw()` (which clears the text-width cache) after `loadFonts` resolves, as v0 did.
+
+**Consequences.** The worker test is the regression test for (1). If a future Chromium fixes `ready` in workers,
+nothing changes. If `status` ever stays `"loading"` forever in a worker, `loadFonts` would hang again: the
+Phase 3 export adds a timeout around it that reports which spec failed `fonts.check`.
+
+## ADR-0009 Renderer statelessness and input isolation
+
+**Context.** "Every frame is a pure function of `t`" had three holes, found in the 1.1 review:
+- **Q6, context-state leak.** v0's `drawConstellation` sets `ctx.lineCap = "round"` outside `save`/`restore`.
+  Any frame drawn after a frame with `t > tConst` strokes its ring arcs, the "today" glints and the title rule
+  with round caps, so a frame depends on what was drawn before it. A sequential render hides this; scrubbing
+  the preview, seeking, and any parallel or chunked export expose it.
+- **Input aliasing.** `createCore` keeps references into the caller's cast (`cross`, `star`, `endPos`, and
+  `core.cast` itself, which the renderer reads for `seed`, `title` and `lines`). An editor that mutates its draft
+  after building a core would silently change that core's frames.
+- **Q7, prototype-sensitive keys.** String-keyed plain-object lookups (`widths` text cache checked with `in`,
+  the label smoothing accumulator, id lookups) misbehave for keys such as `constructor`, `toString` or
+  `__proto__`: the width becomes `NaN` and the label is not drawn, or the cache's prototype is replaced. Names
+  are user-typed text from Phase 4 on.
+
+**Decision.**
+1. **No context state crosses a frame boundary.** Any function that changes drawing state that isn't set before
+   every use (`lineCap`, `lineJoin`, `miterLimit`, line dash, `globalAlpha`, `globalCompositeOperation`, shadow,
+   `filter`, `imageSmoothingEnabled`, text alignment/baseline/direction) wraps the change in `save`/`restore`.
+   A test asserts that these properties are unchanged by `draw(t)` at every sampled time, and the
+   ascending-vs-shuffled and `a/b/a` statelessness tests are required gates, never `test.fails`.
+2. **The core owns its input.** `createCore` deep-copies the cast (plain-data copy; no `structuredClone`, which
+   is not in the core's DOM-free lib) and deep-freezes the copy. `core.cast` is that frozen copy.
+3. **No prototype-sensitive lookups** in engine source: `Map` for caches and accumulators, null-prototype
+   objects (`Object.create(null)`) for records exposed through the public API, and `Object.hasOwn` for
+   membership checks.
+
+**Consequences.** Fixed in Handoff 1.3, after 1.2 (see ADR-0006 amendment). Only frames with `t > tConst`
+change, and only in the ring/glint/title-rule strokes. The owner's existing MP4 is unaffected if HyperFrames
+draws frames in order; Handoff 1.2 checks this by rendering v0 twice and comparing. The `layout` and `export`
+packages follow the same three rules.
 
 ---
 

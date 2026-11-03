@@ -31,12 +31,16 @@ export const FONT_SPECS: readonly string[] = Object.freeze([
   FONTS.ageNow,
 ]);
 
-/** v0 loadFonts with the FontFaceSet injected (document.fonts or self.fonts); resolves immediately if undefined.
- * Differs from v0 in one way: once every spec has loaded and the set reports "loaded", it doesn't wait for
- * `fonts.ready`. In Chromium workers `self.fonts.ready` never settles, even with status "loaded". */
-export function loadFonts(fonts: FontFaceSet | undefined): Promise<void> {
+/** Font loading per ADR-0008. Differs from v0 `loadFonts` in four ways: the FontFaceSet is injected
+ * (document.fonts or self.fonts; resolves immediately if undefined); it loads `specs` (default: all 6
+ * FONT_SPECS, v0 loaded 4); once every spec has settled and the set reports "loaded" it doesn't wait for
+ * `fonts.ready`, which never settles in Chromium workers; and it resolves to void. None of these change pixels. */
+export function loadFonts(
+  fonts: FontFaceSet | undefined,
+  specs: readonly string[] = FONT_SPECS,
+): Promise<void> {
   if (!fonts) return Promise.resolve();
-  return Promise.all(FONT_SPECS.map((f) => fonts.load(f).catch(() => null)))
+  return Promise.all(specs.map((f) => fonts.load(f).catch(() => null)))
     .then(() => (fonts.status === "loaded" ? undefined : fonts.ready))
     .then(() => undefined);
 }

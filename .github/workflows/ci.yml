@@ -28,6 +28,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Bundle staleness check (run pnpm --filter @lc/video sync-engine after engine changes)
+        run: node video/tools/sync-engine.cjs && git diff --exit-code -- video/vendor
       - name: Timeline drift check (re-run video/tools/events.cjs after editing cast.js)
         run: node video/tools/events.cjs && git diff --exit-code -- video/events.json video/index.html
 
