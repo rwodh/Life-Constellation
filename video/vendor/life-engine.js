@@ -203,10 +203,35 @@
   }
 
   // src/core.ts
+  function cloneCast(value) {
+    if (Array.isArray(value)) return value.map((v) => cloneCast(v));
+    if (value !== null && typeof value === "object") {
+      const proto = Object.getPrototypeOf(value);
+      if (proto !== Object.prototype && proto !== null) return value;
+      const out = {};
+      for (const [k, v] of Object.entries(value)) {
+        Object.defineProperty(out, k, {
+          value: cloneCast(v),
+          enumerable: true,
+          writable: true,
+          configurable: true
+        });
+      }
+      return out;
+    }
+    return value;
+  }
+  function deepFreeze(value) {
+    if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+      Object.freeze(value);
+      for (const v of Object.values(value)) deepFreeze(v);
+    }
+    return value;
+  }
   function createCore(cast) {
     const issues = validateCast(cast);
     if (issues.some((i) => i.severity === "error")) throw new CastError(issues);
-    const L = cast;
+    const L = deepFreeze(cloneCast(cast));
     const END = L.endAge;
     const CLOCK = L.clockSeconds || 116;
     const PRE = L.preBirthSeconds || 2;
@@ -254,7 +279,8 @@
         alive
       };
     });
-    const byId = Object.fromEntries(people.map((q) => [q.id, q]));
+    const byId = /* @__PURE__ */ Object.create(null);
+    for (const q of people) byId[q.id] = q;
     const me = people.find((q) => q.me);
     function xBase(q, a) {
       let x = q.x, prev = q.x;
@@ -482,7 +508,7 @@
   }
   function layoutLabels(labels, measure) {
     const LH = LABEL_LINE_HEIGHT;
-    const placed = [], off = {};
+    const placed = [], off = /* @__PURE__ */ Object.create(null);
     const sorted = labels.slice().sort((a, b) => a.prio - b.prio || a.cx - b.cx);
     const box = (l, dx, dy) => {
       const w = measure(l.text) + 14;
@@ -523,20 +549,21 @@
   }
   function smoothLabelOffsets(core, t, measure) {
     const now = labelsAt(core, t);
-    const acc = {};
+    const acc = /* @__PURE__ */ new Map();
     for (let k = -3; k <= 3; k++) {
       const w = 4 - Math.abs(k);
       const off = layoutLabels(k === 0 ? now : labelsAt(core, t + k * 0.1), measure).offsets;
       for (const key in off) {
-        const a = acc[key] || (acc[key] = [0, 0, 0]);
+        let a = acc.get(key);
+        if (!a) acc.set(key, a = [0, 0, 0]);
         a[0] += off[key][0] * w;
         a[1] += off[key][1] * w;
         a[2] += w;
       }
     }
-    const offsets = {};
+    const offsets = /* @__PURE__ */ Object.create(null);
     for (const l of now) {
-      const a = acc[l.key];
+      const a = acc.get(l.key);
       offsets[l.key] = [a ? a[0] / a[2] : 0, a ? a[1] / a[2] : 0];
     }
     return { labels: now, offsets };
@@ -597,13 +624,15 @@
       sp: 0.4 + sr() * 1.8,
       ph: sr() * 6.283
     }));
-    let widths = {};
+    const widths = /* @__PURE__ */ new Map();
     const textW = (s) => {
-      if (!(s in widths)) {
+      let w = widths.get(s);
+      if (w === void 0) {
         ctx.font = FONTS.name;
-        widths[s] = ctx.measureText(s).width;
+        w = ctx.measureText(s).width;
+        widths.set(s, w);
       }
-      return widths[s];
+      return w;
     };
     function drawSky(t) {
       ctx.globalCompositeOperation = "source-over";
@@ -883,6 +912,7 @@
     }
     function drawConstellation(t) {
       if (t < core.tConst) return;
+      ctx.save();
       const nodes = core.order.map((id) => core.nodePos(core.byId[id], t));
       for (let i = 0; i < nodes.length - 1; i++) {
         const p = easeInOut((t - core.tConst - i * core.consts.SEG_S) / core.consts.SEG_S);
@@ -905,6 +935,7 @@
         ctx.lineTo(ex, ey);
         ctx.stroke();
       }
+      ctx.restore();
     }
     function drawLabels(t) {
       const { labels, offsets } = smoothLabelOffsets(core, t, textW);
@@ -970,19 +1001,13 @@
     return {
       draw,
       redraw: () => {
-        widths = {};
+        widths.clear();
         draw(lastT);
       }
     };
   }
 
   // src/compat.ts
-  var V0_FONT_SPECS = Object.freeze([
-    FONTS.name,
-    FONTS.axis,
-    FONTS.serif,
-    FONTS.italic
-  ]);
   var documentSurface = (w, h) => {
     const c = document.createElement("canvas");
     c.width = w;
@@ -992,7 +1017,7 @@
   var LifeCore = Object.freeze({ create: createCore, W, H });
   var LifeRender = Object.freeze({
     create: (canvas, core) => createRenderer(canvas.getContext("2d"), core, { createSurface: documentSurface }),
-    loadFonts: () => typeof document === "undefined" ? Promise.resolve() : loadFonts(document.fonts, V0_FONT_SPECS)
+    loadFonts: () => typeof document === "undefined" ? Promise.resolve() : loadFonts(document.fonts)
   });
   function install(target) {
     Object.assign(target, { LifeCore, LifeRender });

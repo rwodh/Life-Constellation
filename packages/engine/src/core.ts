@@ -113,12 +113,45 @@ export interface Core {
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
-/** Throws CastError if validateCast(cast) returns any issue with severity "error". Never mutates `cast`. Returns a frozen object. */
+/** Recursive copy of the plain data in a cast: arrays and plain objects are copied; any other value
+ * (numbers, strings, booleans, undefined, or a stray function or class instance) is kept as-is.
+ * Not structuredClone: the core compiles without the DOM lib (ADR-0009). Keys are defined, not
+ * assigned, so a key named "__proto__" stays an ordinary property. */
+function cloneCast<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((v: unknown) => cloneCast(v)) as T;
+  if (value !== null && typeof value === "object") {
+    const proto: unknown = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return value;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      Object.defineProperty(out, k, {
+        value: cloneCast(v),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
+    return out as T;
+  }
+  return value;
+}
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const v of Object.values(value)) deepFreeze(v);
+  }
+  return value;
+}
+
+/** Throws CastError if validateCast(cast) returns any issue with severity "error". Never mutates `cast`.
+ * Returns a frozen object that owns a deep-frozen copy of the cast (`core.cast`), so later changes
+ * to the caller's object can't reach it (ADR-0009). */
 export function createCore(cast: CastInput): Core {
   const issues = validateCast(cast);
   if (issues.some((i) => i.severity === "error")) throw new CastError(issues);
 
-  const L = cast;
+  const L = deepFreeze(cloneCast(cast));
   const END = L.endAge;
   const CLOCK = L.clockSeconds || 116;
   const PRE = L.preBirthSeconds || 2;
@@ -176,7 +209,9 @@ export function createCore(cast: CastInput): Core {
       alive,
     };
   });
-  const byId: Record<PersonId, ResolvedPerson> = Object.fromEntries(people.map((q) => [q.id, q]));
+  // Null prototype: ids such as "constructor" or "__proto__" are ordinary keys (ADR-0009).
+  const byId: Record<PersonId, ResolvedPerson> = Object.create(null);
+  for (const q of people) byId[q.id] = q;
   const me = people.find((q) => q.me);
 
   function xBase(q: ResolvedPerson, a: number): number {
@@ -321,8 +356,7 @@ export function createCore(cast: CastInput): Core {
       .sort((a, b) => a.t - b.t);
   }
 
-  // Freeze what the core created. Arrays shared with the input (cross, star, endPos) stay as they
-  // are: freezing them would change the caller's cast.
+  // Freeze what the core created. cross, star and endPos come from the core's own frozen copy of the cast.
   for (const q of people) {
     for (const m of q.moves) Object.freeze(m);
     Object.freeze(q.moves);

@@ -56,19 +56,41 @@ export function sampleTimes(core: Core): number[] {
   return times;
 }
 
+/** Fisher–Yates with mulberry32(seed): the same shuffle on every run. */
+export function shuffled<T>(items: readonly T[], seed = 2): T[] {
+  const out = items.slice();
+  const rand = mulberry32(seed);
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
 export interface FrameDiff {
   readonly differing: number;
   readonly first?: { x: number; y: number; a: number[]; b: number[] };
   readonly maxDelta: number;
+  /** Bounding box of the differing pixels, when any differ. */
+  readonly bbox?: { x0: number; y0: number; x1: number; y1: number };
 }
 export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width = 1080): FrameDiff {
   let differing = 0,
     maxDelta = 0;
   let first: FrameDiff["first"];
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -1,
+    y1 = -1;
   for (let i = 0; i < a.length; i++) {
     if (a[i] !== b[i]) {
       differing++;
       maxDelta = Math.max(maxDelta, Math.abs(a[i]! - b[i]!));
+      const px = (i - (i % 4)) / 4;
+      x0 = Math.min(x0, px % width);
+      x1 = Math.max(x1, px % width);
+      y0 = Math.min(y0, Math.floor(px / width));
+      y1 = Math.max(y1, Math.floor(px / width));
       if (!first) {
         const p = (i - (i % 4)) / 4;
         const o = p * 4;
@@ -81,7 +103,7 @@ export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width = 1080): 
       }
     }
   }
-  return { differing, first, maxDelta };
+  return { differing, first, maxDelta, bbox: differing ? { x0, y0, x1, y1 } : undefined };
 }
 
 export async function sha256(data: Uint8ClampedArray): Promise<string> {

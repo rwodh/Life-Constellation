@@ -72,3 +72,22 @@ export function loadV0(src: string, doc?: Document): V0 {
   new Function("window", "document", src)(ns, doc);
   return ns;
 }
+
+/** The Handoff 1.3 oracle (ADR-0006 amendment): frozen v0 with ctx.lineCap = "butt" set before every draw. */
+export function v0Oracle(
+  src: string,
+  cast: CastInput,
+  canvas: HTMLCanvasElement,
+  doc: Document,
+): V0Renderer {
+  const v0 = loadV0(src, doc);
+  const r = v0.LifeRender!.create(canvas, v0.LifeCore.create(structuredClone(cast)));
+  const ctx = canvas.getContext("2d")!;
+  return {
+    draw(t) {
+      ctx.lineCap = "butt";
+      r.draw(t);
+    },
+    redraw: () => r.redraw(),
+  };
+}

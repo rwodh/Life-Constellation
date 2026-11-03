@@ -83,7 +83,7 @@ export function labelsAt(core: Core, t: number): Label[] {
 export function layoutLabels(labels: readonly Label[], measure: TextMeasure): LabelLayout {
   const LH = LABEL_LINE_HEIGHT;
   const placed: LabelBox[] = [],
-    off: Record<string, Vec2> = {};
+    off: Record<string, Vec2> = Object.create(null);
   const sorted = labels.slice().sort((a, b) => a.prio - b.prio || a.cx - b.cx);
   const box = (l: Label, dx: number, dy: number): LabelBox => {
     const w = measure(l.text) + 14;
@@ -133,20 +133,21 @@ export function smoothLabelOffsets(
 ): { readonly labels: Label[]; readonly offsets: Readonly<Record<string, Vec2>> } {
   const now = labelsAt(core, t);
   // Average the layout over nearby moments so a name glides instead of jumping.
-  const acc: Record<string, [number, number, number]> = {};
+  const acc = new Map<string, [number, number, number]>();
   for (let k = -3; k <= 3; k++) {
     const w = 4 - Math.abs(k);
     const off = layoutLabels(k === 0 ? now : labelsAt(core, t + k * 0.1), measure).offsets;
     for (const key in off) {
-      const a = acc[key] || (acc[key] = [0, 0, 0]);
+      let a = acc.get(key);
+      if (!a) acc.set(key, (a = [0, 0, 0]));
       a[0] += off[key]![0] * w;
       a[1] += off[key]![1] * w;
       a[2] += w;
     }
   }
-  const offsets: Record<string, Vec2> = {};
+  const offsets: Record<string, Vec2> = Object.create(null);
   for (const l of now) {
-    const a = acc[l.key];
+    const a = acc.get(l.key);
     offsets[l.key] = [a ? a[0] / a[2] : 0, a ? a[1] / a[2] : 0];
   }
   return { labels: now, offsets };

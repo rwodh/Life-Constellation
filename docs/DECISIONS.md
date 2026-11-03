@@ -171,7 +171,10 @@ port has to be safe to review.
 2. **1.2** switch `video/` to the bundle and prove HyperFrames equivalence against v0. This is the last
    comparison against unmodified v0, so it must land **before** any intentional pixel change.
 3. **1.3** the first intentional pixel change: the Q6 context-state leak (ADR-0009). From 1.3 on, the
-   equivalence oracle is **"v0 with `ctx.lineCap = "butt"` set before every draw"**, and every frame that differs
+   equivalence oracle is v0 with `ctx.lineCap = "butt"` set before every draw: 0 differing
+   bytes for every frame with `t ≤ tConst`, and for `t > tConst` differences only within 3 px of the title rule's
+   end points (any delta) and within 3 px of the "today" glint segments (channel delta ≤ 2, from changed
+   anti-aliasing on gradient strokes) (their caps are now butt instead of round). Every frame that differs
    from the 1.2 baseline must have `t > tConst`. `test/reference/life.v0.js` itself stays frozen; the oracle
    change lives in the test harness.
 
