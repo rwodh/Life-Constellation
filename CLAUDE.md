@@ -22,11 +22,13 @@ Use the seeded `mulberry32` only.
 ## Engine (`packages/engine`)
 - `core` (pure, no DOM lib), `scene` + `labels` (pure, injected text measure), `render` (canvas only,
   injected surfaces and fonts), `validate`, `types`. Public entry `@lc/engine`; renderer `@lc/engine/render`.
-- Until Handoff 1.2 is merged, the mechanical-port rules hold: same arithmetic and canvas calls as v0,
-  constants verbatim, `||` defaults kept, no bug fixes or visual changes.
+- The mechanical-port rule is lifted (Handoff 1.3). An intentional pixel change still goes in its own PR,
+  with an oracle change and an intentional-diff test like `test/browser/render.intentional-diff.test.ts`.
+- ADR-0009, rule 1: context state changed by a draw step is wrapped in `save`/`restore`; no state crosses frames.
+- ADR-0009, rule 2: `createCore` owns a deep-frozen copy of its cast; never read the caller's object later.
+- ADR-0009, rule 3: no prototype-sensitive lookups: `Map` for caches, `Object.create(null)` records, `Object.hasOwn`.
 - `test/reference/life.v0.js` is frozen: never edit it.
 - Never edit `video/vendor/life-engine.js`: change `packages/engine`, then `pnpm --filter @lc/video sync-engine` (CI fails on a stale bundle).
-- An intentional pixel change needs its own PR that updates the reference tests on purpose.
 - Tests: `pnpm --filter @lc/engine test` (node + coverage), `test:browser` (pixel equivalence), `perf`.
 
 ## Privacy

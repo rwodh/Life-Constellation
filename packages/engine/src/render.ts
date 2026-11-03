@@ -100,14 +100,17 @@ export function createRenderer(context: Ctx2D, core: Core, options: RendererOpti
     ph: sr() * 6.283,
   }));
 
-  // v0 text-width cache: measured on the main context, cleared by redraw.
-  let widths: Record<string, number> = {};
+  // Text-width cache: measured on the main context, cleared by redraw. A Map, so names such as
+  // "constructor" or "__proto__" are ordinary keys (ADR-0009).
+  const widths = new Map<string, number>();
   const textW: TextMeasure = (s) => {
-    if (!(s in widths)) {
+    let w = widths.get(s);
+    if (w === undefined) {
       ctx.font = FONTS.name;
-      widths[s] = ctx.measureText(s).width;
+      w = ctx.measureText(s).width;
+      widths.set(s, w);
     }
-    return widths[s]!;
+    return w;
   };
 
   function drawSky(t: number) {
@@ -421,6 +424,8 @@ export function createRenderer(context: Ctx2D, core: Core, options: RendererOpti
 
   function drawConstellation(t: number) {
     if (t < core.tConst) return;
+    // Q6 fix (ADR-0009): the round caps stay inside this function.
+    ctx.save();
     const nodes = core.order.map((id) => core.nodePos(core.byId[id]!, t));
     for (let i = 0; i < nodes.length - 1; i++) {
       const p = easeInOut((t - core.tConst - i * core.consts.SEG_S) / core.consts.SEG_S);
@@ -448,6 +453,7 @@ export function createRenderer(context: Ctx2D, core: Core, options: RendererOpti
       ctx.lineTo(ex, ey);
       ctx.stroke();
     }
+    ctx.restore();
   }
 
   function drawLabels(t: number) {
@@ -517,7 +523,7 @@ export function createRenderer(context: Ctx2D, core: Core, options: RendererOpti
   return {
     draw,
     redraw: () => {
-      widths = {};
+      widths.clear();
       draw(lastT);
     },
   };

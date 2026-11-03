@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
-import { install, V0_FONT_SPECS } from "../src/compat.js";
+import { install } from "../src/compat.js";
 import { FONT_SPECS } from "../src/render.js";
 
-// The four font strings v0's loadFonts used, copied from test/reference/life.v0.js.
+// The four font strings v0's loadFonts used, copied from test/reference/life.v0.js. Since Handoff 1.3
+// compat loads all of FONT_SPECS, which must stay a superset of v0's list.
 const V0_LOADFONTS = [
   '600 26px "Inter", sans-serif',
   '500 22px "Inter", sans-serif',
@@ -10,9 +11,11 @@ const V0_LOADFONTS = [
   'italic 400 46px "Cormorant Garamond", Georgia, serif',
 ];
 
-test("V0_FONT_SPECS is v0's loadFonts list, and each is in FONT_SPECS", () => {
-  expect([...V0_FONT_SPECS]).toEqual(V0_LOADFONTS);
-  for (const spec of V0_FONT_SPECS) expect(FONT_SPECS).toContain(spec);
+test("FONT_SPECS contains v0's loadFonts list plus the two age fonts", () => {
+  for (const spec of V0_LOADFONTS) expect(FONT_SPECS).toContain(spec);
+  expect(FONT_SPECS).toContain('500 30px "Inter", sans-serif');
+  expect(FONT_SPECS).toContain('700 36px "Inter", sans-serif');
+  expect(FONT_SPECS).toHaveLength(6);
 });
 
 test("install sets LifeCore and LifeRender on the target only", () => {

@@ -54,18 +54,35 @@ and `postMessage`. A WebWorker-lib config can't include `render.ts`, because `Su
 No `Math.random`, `Date.now`, `performance.now`, `Date`, timers, `requestAnimationFrame` or DOM globals in
 `src/` (enforced by ESLint). Use the seeded `mulberry32`. `test/reference/life.v0.js` is frozen: never edit it.
 
-## v0 quirks preserved
+## v0 quirks still preserved
 
 - **Q1** `moves` `dur` defaults to 1.4 (in the code), not 0.8 (as the `cast.js` comment says).
 - **Q2** `||` defaults treat 0 as unset.
 - **Q3** The event text is always "Me is born", whatever `me`'s name is.
 - **Q4** The label layout runs 7× per frame, and `enter: <id>` recomputes the parent's `xAt` on every call (Phase 4 perf candidates).
 - **Q5** `hexRgb` only understands `#RRGGBB` (now enforced by `validateCast`).
-- **Q6** `drawConstellation` sets `ctx.lineCap = "round"` outside `save`/`restore`. After any frame at `t ≥ tConst`, later frames stroke the open ring arcs (`arc(…, 0, 6.283)`) with round caps, so a frame depends on what was drawn before it. The strict statelessness tests are `test.fails` until the fix lands in its own PR.
-- **Q7** The text-width cache is a plain object checked with `in`, so a name like `constructor` hits `Object.prototype`.
 
-`loadFonts` follows ADR-0008: the font set is injected, it loads all 6 `FONT_SPECS` by default (v0 loaded 4;
-`compat` passes v0's 4 until Handoff 1.3), it skips `fonts.ready` once the set reports `"loaded"` (it never
+## Fixed in Handoff 1.3
+
+- **Q6** `drawConstellation` set `ctx.lineCap = "round"` outside `save`/`restore`, so after any frame at
+  `t ≥ tConst` later frames stroked their open ring arcs with round caps and a frame depended on what was
+  drawn before it. It is now wrapped in `save`/`restore`. Visible effect, only for `t > tConst`: the title
+  rule's ends and the "today" glints are drawn with butt caps (a few end pixels, plus ±1–2 anti-aliasing
+  along the gradient glints).
+- **Q7** The text-width cache was a plain object checked with `in`, so a name like `constructor` hit
+  `Object.prototype`. Caches and accumulators are now `Map`s and public records have a null prototype.
+- **Input aliasing.** `createCore` now deep-copies and deep-freezes the cast; `core.cast` is that copy.
+
+## State rules (ADR-0009)
+
+1. No context state crosses a frame boundary: any drawing state that isn't set before every use is changed
+   inside `save`/`restore`. Tests: `render.state` (context properties unchanged by `draw`) and `render.stateless`.
+2. The core owns its input: a plain-data deep copy, deep-frozen. Test: `core.isolation`.
+3. No prototype-sensitive lookups: `Map` for caches and accumulators, `Object.create(null)` for records,
+   `Object.hasOwn` for membership. Tests: `prototype-keys`, `render.prototype-keys`.
+
+`loadFonts` follows ADR-0008: the font set is injected, it loads all 6 `FONT_SPECS` by default (v0 loaded
+4; `compat` loads all 6 since Handoff 1.3), it skips `fonts.ready` once the set reports `"loaded"` (it never
 settles in Chromium workers), and it resolves to `void`. None of this changes pixels.
 
 `pnpm build` also writes `dist/life-engine.iife.js` (`scripts/build-iife.mjs`), which `video/` vendors.
