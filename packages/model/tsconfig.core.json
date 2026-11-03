@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": [],
+    "noEmit": true,
+    // Type-check against the engine's source, so CI needs no engine build first.
+    "paths": { "@lc/engine": ["../engine/src/index.ts"] }
+  },
+  "include": ["src"]
+}
