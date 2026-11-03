@@ -144,6 +144,11 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
+/** Seconds from the clock stopping to the end of the film, for a constellation of nSeg segments (same terms as createCore). */
+export function endingSeconds(nSeg: number): number {
+  return CONST_START + nSeg * SEG_S + 0.4 + TEXT_IN_S + HOLD_S + FADE_S;
+}
+
 /** Throws CastError if validateCast(cast) returns any issue with severity "error". Never mutates `cast`.
  * Returns a frozen object that owns a deep-frozen copy of the cast (`core.cast`), so later changes
  * to the caller's object can't reach it (ADR-0009). */
