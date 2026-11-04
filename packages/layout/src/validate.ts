@@ -96,7 +96,7 @@ export const DEFAULT_THRESHOLDS: Readonly<Thresholds> = Object.freeze({
   countedAlpha: 0.3,
   labelHeightPx: 26,
   labelOverlapPx: 2,
-  labelOverlapSeconds: 0.2,
+  labelOverlapSeconds: 1, // names passing through each other are motion; a lasting overlap is a defect
   labelMarginPx: 2,
   headRadiusPx: 8,
   ownerNodeRadiusPx: 20,

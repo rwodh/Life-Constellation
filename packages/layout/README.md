@@ -54,7 +54,7 @@ is the handoff's initial value, except for the two calibration results below.
 
 | Change | Why |
 |---|---|
-| `labelOverlapSeconds` added | A minimum duration for name overlaps. The first run flagged single-sample flickers while a name steps out. |
+| `labelOverlapSeconds` = 1 s added | The owner's decision (Handoff 2.2). Names that pass each other overlap for up to 0.9 s on the hand layout, because the engine's label smoothing slides them apart gradually, and a layout can't prevent that. The frames show those overlaps are real but brief, and the owner accepted them. A lasting overlap is still an error (M8). |
 | `age-covered` ignores heads in transit | The renderer draws the axis on top of the lines, so a head entering, leaving or crossing passes behind the age, which stays readable. Eight first-run errors were this. A line parked on the age is still an error. |
 
 Decisions on the open questions:
