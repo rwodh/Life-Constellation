@@ -468,6 +468,8 @@ describe("compile rules", () => {
       ["error", "bad-color", "palette[1]"],
       ["error", "bad-color", "ownerColor"],
     ]);
+    const { issues } = compile(syntheticFamily(), { ...SYNTHETIC_OPTIONS, asOf: { year: 1.5 } });
+    expect(issues[0]!.message).toBe("Today: the year must be 1800–2200.");
   });
 
   test("the owner must be 1–120 today", () => {
@@ -641,6 +643,15 @@ describe("presence and exit details", () => {
     const s = syntheticFamily();
     s.relationships[2]!.until = { year: 1992 }; // Mom leaves before the sister is born
     expect((person(timelineOf(s), "sister").presence as { from: string }).from).toBe("dad");
+  });
+
+  test("parents follow the order of people, not relationships, and leave out hidden people", () => {
+    const s = syntheticFamily();
+    s.relationships.reverse();
+    expect(person(timelineOf(s), "me").parents).toEqual(["mom", "dad"]);
+    expect(person(timelineOf(s), "child").parents).toEqual(["me", "partner"]);
+    s.constellation.hints.push({ personId: "mom", show: "hidden" });
+    expect(person(timelineOf(s), "me").parents).toEqual(["dad"]);
   });
 
   test("a sibling with no parent line has no from", () => {

@@ -75,7 +75,12 @@ export function pushIssue(
 }
 
 /** Checks one partial date; true when it is usable. */
-function checkDate(issues: StoryIssue[], d: PartialDate, path: string, who: string): boolean {
+export function checkDate(
+  issues: StoryIssue[],
+  d: PartialDate,
+  path: string,
+  who: string,
+): boolean {
   let ok = true;
   if (!Number.isInteger(d.year) || d.year < 1800 || d.year > 2200) {
     pushIssue(issues, "error", "bad-date", `${path}.year`, `${who}: the year must be 1800–2200.`);
