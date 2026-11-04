@@ -82,7 +82,7 @@ See ADR-0010 and Handoff 2.1 for the full text. `END = age(asOf, owner.born)`.
 | `too-many-people` | error | validate | more than 60 people |
 | `not-shown` | info | validate | a person with no relationship to the owner |
 | `unsupported-mode` | error | compile | `endMode: "whole-life"` |
-| `future-date` | error | compile | a death or an end after today |
+| `future-date` | error | compile | a join (`born` for siblings and children, otherwise `since`), a death or an end after today |
 | `died-before-owner` | warning | compile | died before the owner was born: not shown yet |
 | `too-short` | error | compile | a join and an exit < 1 year apart (show them as a crosser), or a clock < 8 s |
 | `enter-from-absent` | error | compile | the `enterFrom` line isn't shown, is a crosser, isn't there at the join age, or branches in a loop |

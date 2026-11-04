@@ -468,6 +468,8 @@ describe("compile rules", () => {
       ["error", "bad-color", "palette[1]"],
       ["error", "bad-color", "ownerColor"],
     ]);
+    const { issues } = compile(syntheticFamily(), { ...SYNTHETIC_OPTIONS, asOf: { year: 1.5 } });
+    expect(issues[0]!.message).toBe("Today: the year must be 1800–2200.");
   });
 
   test("the owner must be 1–120 today", () => {
@@ -507,6 +509,27 @@ describe("compile rules", () => {
       ["error", "future-date", "people[1].died"],
       ["error", "future-date", "relationships[13].until"],
     ]);
+  });
+
+  test("a join after today → future-date at the date that sets it", () => {
+    const s = syntheticFamily();
+    s.people[6]!.born = { year: 2026, month: 12 }; // sister
+    s.people[17]!.born = { year: 2027 }; // child
+    s.relationships[12]!.since = { year: 2026, month: 12 }; // best
+    expect(codes(s)).toEqual([
+      ["error", "future-date", "people[6].born"],
+      ["error", "future-date", "relationships[12].since"],
+      ["error", "future-date", "people[17].born"],
+    ]);
+    expect(compile(s).timeline).toBeNull();
+    expect(compile(s).issues[0]!.message).toBe("Little sister arrives after today.");
+    expect(compile(s).issues[0]!.personIds).toEqual(["sister"]);
+  });
+
+  test("a join in today's month is still a near-today warning", () => {
+    const s = syntheticFamily();
+    s.relationships[12]!.since = { year: 2026, month: 11 };
+    expect(codes(s)).toEqual([["warning", "near-today", "relationships[12].since"]]);
   });
 
   test("a join and an exit less than a year apart → too-short", () => {
@@ -622,6 +645,15 @@ describe("presence and exit details", () => {
     expect((person(timelineOf(s), "sister").presence as { from: string }).from).toBe("dad");
   });
 
+  test("parents follow the order of people, not relationships, and leave out hidden people", () => {
+    const s = syntheticFamily();
+    s.relationships.reverse();
+    expect(person(timelineOf(s), "me").parents).toEqual(["mom", "dad"]);
+    expect(person(timelineOf(s), "child").parents).toEqual(["me", "partner"]);
+    s.constellation.hints.push({ personId: "mom", show: "hidden" });
+    expect(person(timelineOf(s), "me").parents).toEqual(["dad"]);
+  });
+
   test("a sibling with no parent line has no from", () => {
     const s = syntheticFamily();
     s.relationships = s.relationships.filter((r) => r.b !== "sister" || r.kind !== "parent");
@@ -651,6 +683,22 @@ describe("presence and exit details", () => {
     expect(person(t, "me").color).toBe("#ABCDEF");
     expect(person(t, "child").color).toBe("#123456");
     expect(person(t, "mom").color).toBe("#000001");
+  });
+
+  test("a hint colour still uses up its palette index; the owner never does", () => {
+    const palette = ["#000001", "#000002", "#000003"] as const;
+    const s = syntheticFamily();
+    s.constellation.hints.push({ personId: "me", color: "#ABCDEF" });
+    s.constellation.hints.push({ personId: "grandpa", color: "#123456" });
+    const t = timelineOf(s, { ...SYNTHETIC_OPTIONS, palette });
+    expect(t.people.slice(0, 6).map((p) => p.color)).toEqual([
+      "#ABCDEF", // me: no index
+      "#123456", // grandpa: index 0, unused
+      "#000002", // grandma: index 1
+      "#000003", // mom: index 2
+      "#000001", // dad: index 3 wraps
+      "#000002", // brother: index 4 wraps
+    ]);
   });
 
   test("leaving before dying leaves; ending at death becomes a star", () => {
