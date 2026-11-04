@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "paths": {
+      "@lc/engine": ["../engine/src/index.ts"],
+      "@lc/engine/render": ["../engine/src/render.ts"],
+      "@lc/model": ["../model/src/index.ts"]
+    }
+  },
+  "include": ["src", "scripts", "test", "vitest.config.ts"]
+}

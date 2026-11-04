@@ -6,3 +6,4 @@ pnpm-lock.yaml
 **/coverage
 .baseline/
 packages/engine/test/fixtures/*.cast.js
+packages/layout/src/metrics/

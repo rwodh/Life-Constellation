@@ -38,6 +38,12 @@ Use the seeded `mulberry32` only.
 - No runtime dependencies besides `@lc/engine`; ADR-0009 rules 2–3 apply (fresh frozen output, `Map`/`Set`, `Object.hasOwn`).
 - Tests: `pnpm --filter @lc/model test` (node + coverage). The synthetic reference story is `test/fixtures/synthetic-family.ts`.
 
+## Layout (`packages/layout`)
+- `validateLayout(cast, { measure })` came first (ADR-0011) and is calibrated on the owner's hand layout.
+- Errors must be 0; warnings are reported. Crossings while a line enters or leaves are warnings.
+- The text measure is injected: canvas `measureText` wherever a canvas exists; `approxMeasure` only in Node.
+- A threshold change needs the frame PNG and a reason, and the mutation tests must still pass.
+
 ## Privacy
 - No real user data in fixtures or examples. Use generic roles (Mom, Friend, ...).
 - Never invent deaths for real living people.
