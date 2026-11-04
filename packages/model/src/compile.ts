@@ -3,7 +3,7 @@ import { endingSeconds, type Hex, type PersonId } from "@lc/engine";
 import { age } from "./dates.js";
 import type { Role, Timeline, TimelineExit, TimelinePerson, TimelinePresence } from "./timeline.js";
 import type { PartialDate, Person, PersonHint, Relationship, Story } from "./types.js";
-import { HEX_COLOR, pushIssue, validateStory, type StoryIssue } from "./validate.js";
+import { checkDate, HEX_COLOR, pushIssue, validateStory, type StoryIssue } from "./validate.js";
 
 export interface CompileOptions {
   readonly asOf: PartialDate; // "today", from the caller's clock; the model never reads the clock
@@ -107,13 +107,7 @@ export function compileTimeline(
 
   // Options come from the caller, not the user, but are checked the same way.
   const { asOf } = options;
-  if (!Number.isInteger(asOf.year) || asOf.year < 1800 || asOf.year > 2200)
-    add("error", "bad-date", "asOf.year", "Today's year must be 1800–2200.");
-  if (
-    asOf.month !== undefined &&
-    (!Number.isInteger(asOf.month) || asOf.month < 1 || asOf.month > 12)
-  )
-    add("error", "bad-date", "asOf.month", "Today's month must be 1–12.");
+  checkDate(issues, asOf, "asOf", "Today");
   if (options.palette.length === 0) add("error", "bad-color", "palette", "The palette is empty.");
   for (const [k, c] of options.palette.entries())
     if (!HEX_COLOR.test(c)) add("error", "bad-color", `palette[${k}]`, "Colours must be #RRGGBB.");
@@ -248,8 +242,12 @@ export function compileTimeline(
       d.presence = { kind: "join", at: age(rel.since!, born) };
     }
 
+    const joinPath =
+      d.role === "sibling" || d.role === "child" ? `people[${index}].born` : relPath(rel, "since");
     const dA = person.died ? age(person.died, born) : undefined;
     const uA = rel.until ? age(rel.until, born) : undefined;
+    if (d.presence.kind === "join" && d.presence.at > END)
+      add("error", "future-date", joinPath, `${name} arrives after today.`, [person.id]);
     if (dA !== undefined && dA > END)
       add("error", "future-date", `people[${index}].died`, `${name}'s death is after today.`, [
         person.id,
@@ -274,21 +272,19 @@ export function compileTimeline(
         `${name} is only there for ${Math.max(0, Math.round((d.exit.at - d.presence.at) * 12))} months; show them as a crosser instead.`,
         [person.id],
       );
-    const joinPath =
-      d.role === "sibling" || d.role === "child" ? `people[${index}].born` : relPath(rel, "since");
     if (d.presence.kind === "join" && d.presence.at <= END && END - d.presence.at <= NEAR_TODAY)
       add("warning", "near-today", joinPath, `${name} arrives right at the end.`, [person.id]);
     if (d.exit.kind !== "stays" && d.exit.at <= END && END - d.exit.at <= NEAR_TODAY)
       add("warning", "near-today", exitPath, `${name}'s story ends right at the end.`, [person.id]);
   }
 
-  // Shown people with a parent edge to each person, in story order.
-  const parentsOf = (id: PersonId) =>
-    drafts
-      .filter((d) =>
-        story.relationships.some((r) => r.kind === "parent" && r.a === d.person.id && r.b === id),
-      )
-      .map((d) => d.person.id);
+  // Shown people with a parent edge to each person, in the order of story.people.
+  const parentEdges = story.relationships
+    .filter((r) => r.kind === "parent" && draftOf.has(r.a))
+    .sort((x, y) => draftOf.get(x.a)!.index - draftOf.get(y.a)!.index);
+  const shownParents = new Map<PersonId, PersonId[]>();
+  for (const r of parentEdges) shownParents.set(r.b, [...(shownParents.get(r.b) ?? []), r.a]);
+  const parentsOf = (id: PersonId) => shownParents.get(id) ?? [];
 
   // Rules 4 and 6: which line each joiner branches from.
   for (const d of drafts) {
@@ -312,8 +308,8 @@ export function compileTimeline(
       from = hinted;
     } else if (d.role === "self" || d.role === "sibling" || d.role === "child") {
       // The first shown parent whose line is there to branch from (story order).
+      // A child always finds one: the owner is their parent and is there from age 0.
       from = parentsOf(d.person.id).find((id) => presentAt(draftOf.get(id)!, at));
-      if (from === undefined && d.role === "child") from = ownerId;
     }
     d.presence = from === undefined ? { kind: "join", at } : { kind: "join", at, from };
   }
@@ -341,11 +337,12 @@ export function compileTimeline(
   // Rule 7: colours.
   let k = 0;
   const people: TimelinePerson[] = drafts.map((d) => {
-    const color: Hex =
-      (d.hint?.color as Hex | undefined) ??
-      (d.role === "self"
+    // Every shown non-owner person uses up an index, so a hint colour leaves the others' colours alone.
+    const fallback =
+      d.role === "self"
         ? (options.ownerColor ?? DEFAULT_OWNER_COLOR)
-        : options.palette[k++ % options.palette.length]!);
+        : options.palette[k++ % options.palette.length]!;
+    const color: Hex = (d.hint?.color as Hex | undefined) ?? fallback;
     const p: TimelinePerson = {
       id: d.person.id,
       name: d.person.name.trim(),
