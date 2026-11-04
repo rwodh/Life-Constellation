@@ -186,6 +186,10 @@ test("approxMeasure uses the median width for characters outside the table", () 
   expect(approxMeasure("Mom")).toBeGreaterThan(approxMeasure("M"));
 });
 
+test("approxMeasure applies pair kerning", () => {
+  expect(approxMeasure("To")).toBeLessThan(approxMeasure("T") + approxMeasure("o"));
+});
+
 test("owner hand layout, approxMeasure: 0 errors", () => {
   expect(owner.errors).toBe(0);
 });

@@ -14,8 +14,9 @@ report.stats; // minLineGapPx, labelStepOuts, transitCrossings, moves, moveDista
 ```
 
 The function is pure and needs no DOM. The measure is injected: canvas `measureText` in `FONTS.name` wherever a
-canvas exists. `approxMeasure` is a committed advance table for Node only, tested to stay within
-`max(2 px, 3 %)` of the real measure. Regenerate it with `pnpm --filter @lc/layout gen:metrics`.
+canvas exists. `approxMeasure` is a committed table of advances and Latin pair kerning for Node only, tested to
+stay within `max(2 px, 3 %)` of the real measure in Chromium on Windows and Linux (CI). Plain advances alone
+exceed that on Linux. Regenerate it with `pnpm --filter @lc/layout gen:metrics`.
 
 ## Sampling
 
