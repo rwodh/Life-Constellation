@@ -341,11 +341,12 @@ export function compileTimeline(
   // Rule 7: colours.
   let k = 0;
   const people: TimelinePerson[] = drafts.map((d) => {
-    const color: Hex =
-      (d.hint?.color as Hex | undefined) ??
-      (d.role === "self"
+    // Every shown non-owner person uses up an index, so a hint colour leaves the others' colours alone.
+    const fallback =
+      d.role === "self"
         ? (options.ownerColor ?? DEFAULT_OWNER_COLOR)
-        : options.palette[k++ % options.palette.length]!);
+        : options.palette[k++ % options.palette.length]!;
+    const color: Hex = (d.hint?.color as Hex | undefined) ?? fallback;
     const p: TimelinePerson = {
       id: d.person.id,
       name: d.person.name.trim(),

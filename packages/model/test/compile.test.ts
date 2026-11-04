@@ -653,6 +653,22 @@ describe("presence and exit details", () => {
     expect(person(t, "mom").color).toBe("#000001");
   });
 
+  test("a hint colour still uses up its palette index; the owner never does", () => {
+    const palette = ["#000001", "#000002", "#000003"] as const;
+    const s = syntheticFamily();
+    s.constellation.hints.push({ personId: "me", color: "#ABCDEF" });
+    s.constellation.hints.push({ personId: "grandpa", color: "#123456" });
+    const t = timelineOf(s, { ...SYNTHETIC_OPTIONS, palette });
+    expect(t.people.slice(0, 6).map((p) => p.color)).toEqual([
+      "#ABCDEF", // me: no index
+      "#123456", // grandpa: index 0, unused
+      "#000002", // grandma: index 1
+      "#000003", // mom: index 2
+      "#000001", // dad: index 3 wraps
+      "#000002", // brother: index 4 wraps
+    ]);
+  });
+
   test("leaving before dying leaves; ending at death becomes a star", () => {
     const s = syntheticFamily();
     s.relationships[0]!.until = { year: 1998 };
