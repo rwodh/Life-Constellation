@@ -248,8 +248,12 @@ export function compileTimeline(
       d.presence = { kind: "join", at: age(rel.since!, born) };
     }
 
+    const joinPath =
+      d.role === "sibling" || d.role === "child" ? `people[${index}].born` : relPath(rel, "since");
     const dA = person.died ? age(person.died, born) : undefined;
     const uA = rel.until ? age(rel.until, born) : undefined;
+    if (d.presence.kind === "join" && d.presence.at > END)
+      add("error", "future-date", joinPath, `${name} arrives after today.`, [person.id]);
     if (dA !== undefined && dA > END)
       add("error", "future-date", `people[${index}].died`, `${name}'s death is after today.`, [
         person.id,
@@ -274,8 +278,6 @@ export function compileTimeline(
         `${name} is only there for ${Math.max(0, Math.round((d.exit.at - d.presence.at) * 12))} months; show them as a crosser instead.`,
         [person.id],
       );
-    const joinPath =
-      d.role === "sibling" || d.role === "child" ? `people[${index}].born` : relPath(rel, "since");
     if (d.presence.kind === "join" && d.presence.at <= END && END - d.presence.at <= NEAR_TODAY)
       add("warning", "near-today", joinPath, `${name} arrives right at the end.`, [person.id]);
     if (d.exit.kind !== "stays" && d.exit.at <= END && END - d.exit.at <= NEAR_TODAY)

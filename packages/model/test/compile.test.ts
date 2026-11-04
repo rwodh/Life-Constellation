@@ -509,6 +509,27 @@ describe("compile rules", () => {
     ]);
   });
 
+  test("a join after today → future-date at the date that sets it", () => {
+    const s = syntheticFamily();
+    s.people[6]!.born = { year: 2026, month: 12 }; // sister
+    s.people[17]!.born = { year: 2027 }; // child
+    s.relationships[12]!.since = { year: 2026, month: 12 }; // best
+    expect(codes(s)).toEqual([
+      ["error", "future-date", "people[6].born"],
+      ["error", "future-date", "relationships[12].since"],
+      ["error", "future-date", "people[17].born"],
+    ]);
+    expect(compile(s).timeline).toBeNull();
+    expect(compile(s).issues[0]!.message).toBe("Little sister arrives after today.");
+    expect(compile(s).issues[0]!.personIds).toEqual(["sister"]);
+  });
+
+  test("a join in today's month is still a near-today warning", () => {
+    const s = syntheticFamily();
+    s.relationships[12]!.since = { year: 2026, month: 11 };
+    expect(codes(s)).toEqual([["warning", "near-today", "relationships[12].since"]]);
+  });
+
   test("a join and an exit less than a year apart → too-short", () => {
     const s = syntheticFamily();
     s.relationships[7]!.until = { year: 1997, month: 12 };
