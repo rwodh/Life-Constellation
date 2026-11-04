@@ -23,4 +23,5 @@ Thumbs.db
 
 # Engine browser-test failure frames
 packages/engine/test/__artifacts__/
+packages/layout/test/__artifacts__/
 .vitest/
