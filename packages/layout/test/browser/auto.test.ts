@@ -8,7 +8,6 @@ import {
 } from "../../../model/test/fixtures/synthetic-family.js";
 import { layoutTimeline, validateLayout, type LayoutReport } from "../../src/index.js";
 import { ownerCast } from "../helpers/casts.js";
-import { expectKnownErrors } from "../helpers/known-errors.js";
 import { timelineFromCast } from "../helpers/timeline-from-cast.js";
 import { fontsReady, realMeasure } from "./setup.js";
 
@@ -50,9 +49,11 @@ test("owner: 0 errors, warnings per code ≤ hand layout, < 3 s", async () => {
   expect(ms).toBeLessThan(3000);
 });
 
-test("synthetic family: exactly the 5 known crosser-label errors", async () => {
+test("synthetic family: 0 errors, warnings per code ≤ hand layout", async () => {
+  const measure = realMeasure();
+  const hand = validateLayout(ownerCast(), { measure });
   const timeline = compileTimeline(syntheticFamily(), SYNTHETIC_OPTIONS).timeline!;
-  const auto = layoutTimeline(timeline, { measure: realMeasure() });
+  const auto = layoutTimeline(timeline, { measure });
   await commands.writeFile(
     "test/__artifacts__/synthetic-auto.md",
     [
@@ -65,8 +66,10 @@ test("synthetic family: exactly the 5 known crosser-label errors", async () => {
       ),
     ].join("\n"),
   );
-  // Handoff 2.4 tightens this to 0
-  expectKnownErrors(auto.report.issues);
+  expect(auto.report.errors).toBe(0);
+  const handWarnings = countBy(hand, "warning");
+  for (const [code, n] of countBy(auto.report, "warning"))
+    expect(n, code).toBeLessThanOrEqual(handWarnings.get(code) ?? 0);
 });
 
 const round = (v: number) => Math.round(v * 100) / 100;
