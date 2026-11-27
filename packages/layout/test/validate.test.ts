@@ -6,6 +6,7 @@ import {
   validateLayout,
   type LayoutIssueCode,
   type LayoutReport,
+  type Thresholds,
 } from "../src/index.js";
 import { Runs } from "../src/validate.js";
 import { defaultStarCast, ownerCast } from "./helpers/casts.js";
@@ -171,14 +172,28 @@ test("order-incomplete: a crosser, a leaver and an unclosed path", () => {
   expect(with_([...good.slice(0, -1), "dad", "me"])[0]!.people).toEqual(["dad"]);
 });
 
-test("a label-overlap shorter than the minimum duration doesn't count", () => {
+test("label-overlap: an error from 1 s, a warning from 0.2 s, nothing shorter", () => {
   const cast = defaultStarCast();
   person(cast, "grandma").star = [600, 262];
-  const strict = validateLayout(cast, {
-    measure: approxMeasure,
-    thresholds: { labelOverlapSeconds: 1e6 },
+  const overlaps = (thresholds: Partial<Thresholds>) =>
+    validateLayout(cast, { measure: approxMeasure, thresholds })
+      .issues.filter((i) => i.code === "label-overlap")
+      .map((i) => i.severity);
+  expect(overlaps({})).toContain("error");
+  const warned = overlaps({ labelOverlapSeconds: 1e6 });
+  expect(warned.length).toBeGreaterThan(0);
+  expect(warned.every((s) => s === "warning")).toBe(true);
+  expect(overlaps({ labelOverlapSeconds: 1e6, labelOverlapWarnSeconds: 1e6 })).toEqual([]);
+});
+
+test("the hand layout's baseline: 0 errors; warnings by code", () => {
+  const counts = new Map<string, number>();
+  for (const i of owner.issues)
+    counts.set(`${i.severity} ${i.code}`, (counts.get(`${i.severity} ${i.code}`) ?? 0) + 1);
+  expect(Object.fromEntries(counts)).toEqual({
+    "warning crossing-in-transit": 6,
+    "warning label-overlap": 7,
   });
-  expect(strict.issues.some((i) => i.code === "label-overlap")).toBe(false);
 });
 
 test("approxMeasure uses the median width for characters outside the table", () => {

@@ -8,6 +8,7 @@ import {
 } from "../../../model/test/fixtures/synthetic-family.js";
 import { layoutTimeline, validateLayout, type LayoutReport } from "../../src/index.js";
 import { ownerCast } from "../helpers/casts.js";
+import { expectKnownErrors } from "../helpers/known-errors.js";
 import { timelineFromCast } from "../helpers/timeline-from-cast.js";
 import { fontsReady, realMeasure } from "./setup.js";
 
@@ -49,7 +50,7 @@ test("owner: 0 errors, warnings per code ≤ hand layout, < 3 s", async () => {
   expect(ms).toBeLessThan(3000);
 });
 
-test("synthetic family: only crosser labels at the screen edge remain", async () => {
+test("synthetic family: exactly the 5 known crosser-label errors", async () => {
   const timeline = compileTimeline(syntheticFamily(), SYNTHETIC_OPTIONS).timeline!;
   const auto = layoutTimeline(timeline, { measure: realMeasure() });
   await commands.writeFile(
@@ -64,10 +65,8 @@ test("synthetic family: only crosser labels at the screen edge remain", async ()
       ),
     ].join("\n"),
   );
-  const other = auto.report.issues.filter(
-    (i) => i.severity === "error" && i.code !== "age-covered" && i.code !== "label-clipped",
-  );
-  expect(other).toEqual([]);
+  // Handoff 2.4 tightens this to 0
+  expectKnownErrors(auto.report.issues);
 });
 
 const round = (v: number) => Math.round(v * 100) / 100;

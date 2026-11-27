@@ -13,6 +13,7 @@ import {
 } from "../src/index.js";
 import { ownerCast } from "./helpers/casts.js";
 import { randomStory, RANDOM_OPTIONS } from "./helpers/random-story.js";
+import { expectKnownErrors } from "./helpers/known-errors.js";
 import { timelineFromCast } from "./helpers/timeline-from-cast.js";
 
 const layout = (t: Timeline) => layoutTimeline(t, { measure: approxMeasure });
@@ -52,16 +53,9 @@ describe("reference timelines, approxMeasure", () => {
       expect(n, code).toBeLessThanOrEqual(handWarnings.get(code) ?? 0);
   });
 
-  test("synthetic family: no errors other than crosser labels at the screen edge", () => {
-    // Waiting on the owner and planner (Handoff 2.3 report): fast crossers' labels touch the age box
-    // or the screen edge for one sample. Everything else must be clean.
-    const other = synthetic.report.issues.filter(
-      (i) => i.severity === "error" && !(i.code === "age-covered" || i.code === "label-clipped"),
-    );
-    expect(other).toEqual([]);
-    const crossers = new Set(["kg", "school1", "school2", "coworker"]);
-    for (const i of synthetic.report.issues.filter((x) => x.severity === "error"))
-      expect(crossers.has(i.people[0]!), i.people[0]).toBe(true);
+  test("synthetic family: exactly the 5 known crosser-label errors", () => {
+    // Handoff 2.4 tightens this to 0
+    expectKnownErrors(synthetic.report.issues);
   });
 });
 

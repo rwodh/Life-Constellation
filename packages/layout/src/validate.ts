@@ -70,7 +70,8 @@ export interface Thresholds {
   readonly countedAlpha: number; // a label counts from this alpha
   readonly labelHeightPx: number;
   readonly labelOverlapPx: number; // label-overlap: intersection in both x and y
-  readonly labelOverlapSeconds: number; // label-overlap: minimum duration
+  readonly labelOverlapSeconds: number; // label-overlap: an error from this long
+  readonly labelOverlapWarnSeconds: number; // label-overlap: a warning from this long, up to the error
   readonly labelMarginPx: number; // label-clipped: distance kept from every screen edge
   readonly headRadiusPx: number; // label-covers-head
   readonly ownerNodeRadiusPx: number; // label-covers-head, the owner's node after tEnd
@@ -96,7 +97,8 @@ export const DEFAULT_THRESHOLDS: Readonly<Thresholds> = Object.freeze({
   countedAlpha: 0.3,
   labelHeightPx: 26,
   labelOverlapPx: 2,
-  labelOverlapSeconds: 1, // names passing through each other are motion; a lasting overlap is a defect
+  labelOverlapSeconds: 1, // owner's decision: names passing through each other are motion
+  labelOverlapWarnSeconds: 0.2, // shorter is a one-sample flicker
   labelMarginPx: 2,
   headRadiusPx: 8,
   ownerNodeRadiusPx: 20,
@@ -504,9 +506,12 @@ export function validateLayout(cast: CastInput, options: ValidateOptions): Layou
 
   // Report.
   const named = (who: readonly number[]) => who.map((i) => people[i]!.name);
-  const lasting = (r: Run) =>
-    r.code !== "label-overlap" || r.tTo! - r.tFrom! >= th.labelOverlapSeconds - 1e-9;
-  const issues = [...runs.finish().filter(lasting), ...single]
+  // A name overlap is an error from labelOverlapSeconds, a warning from labelOverlapWarnSeconds.
+  const lasts = (r: Run, s: number) => r.tTo! - r.tFrom! >= s - 1e-9;
+  const severityOf = (r: Run): LayoutIssue["severity"] =>
+    r.code === "label-overlap" && !lasts(r, th.labelOverlapSeconds) ? "warning" : SEVERITY[r.code];
+  const kept = (r: Run) => r.code !== "label-overlap" || lasts(r, th.labelOverlapWarnSeconds);
+  const issues = [...runs.finish().filter(kept), ...single]
     .sort(
       (a, b) =>
         sortKey(a) - sortKey(b) ||
@@ -515,7 +520,7 @@ export function validateLayout(cast: CastInput, options: ValidateOptions): Layou
     )
     .map((run): LayoutIssue => {
       const out = {
-        severity: SEVERITY[run.code],
+        severity: severityOf(run),
         code: run.code,
         people: run.who.map((i) => people[i]!.id),
       };

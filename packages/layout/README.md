@@ -31,7 +31,7 @@ exceed that on Linux. Regenerate it with `pnpm --filter @lc/layout gen:metrics`.
 
 | Code | Sev. | Rule |
 |---|---|---|
-| `label-overlap` | error | two counted label rectangles intersect by > 2 px in both x and y, for at least `labelOverlapSeconds` |
+| `label-overlap` | error / warning | two counted label rectangles intersect by > 2 px in both x and y: an error for ≥ `labelOverlapSeconds` (1 s), a warning for ≥ `labelOverlapWarnSeconds` (0.2 s) |
 | `label-clipped` | error | a counted label leaves x ∈ [2, W − 2] or y ∈ [2, H − 2] |
 | `label-covers-head` | warning | a counted label meets a radius-8 circle around another head, or radius 20 around the owner's node after `tEnd` |
 | `age-covered` | error | while the axis alpha > 0.3 and the age ≥ 0: a head outside transit (radius 12) or a counted label meets the age box |
@@ -55,6 +55,7 @@ is the handoff's initial value, except for the two calibration results below.
 
 | Change | Why |
 |---|---|
+| `labelOverlapWarnSeconds` = 0.2 s added | PR 9 review. An overlap from 0.2 s up to 1 s is reported as a warning, so passing names stay visible in the report. Anything shorter is a one-sample flicker. |
 | `labelOverlapSeconds` = 1 s added | The owner's decision (Handoff 2.2). Names that pass each other overlap for up to 0.9 s on the hand layout, because the engine's label smoothing slides them apart gradually, and a layout can't prevent that. The frames show those overlaps are real but brief, and the owner accepted them. A lasting overlap is still an error (M8). |
 | `age-covered` ignores heads in transit | The renderer draws the axis on top of the lines, so a head entering, leaving or crossing passes behind the age, which stays readable. Eight first-run errors were this. A line parked on the age is still an error. |
 
@@ -99,7 +100,7 @@ Hand vs auto on the owner's cast (real measure):
 
 | LayoutStats | hand | auto |
 |---|---|---|
-| errors / warnings | 0 / 6 | 0 / 0 |
+| errors / warnings | 0 / 13 (6 `crossing-in-transit`, 7 `label-overlap`) | 0 / 0 |
 | minLineGapPx | 92.97 | 101.93 |
 | labelStepOuts | 462 | 400 |
 | transitCrossings | 6 | 0 |
