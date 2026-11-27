@@ -198,6 +198,10 @@ This replaces the HyperFrames half of §3 (the in-browser equivalence tests are 
   a fresh run before classifying it. (That is how 1.3's seven early-snapshot differences were resolved.)
 - **"Stop and report"** in a handoff means: don't change code, tests or acceptance criteria to make a
   comparison pass. Gathering diagnostic evidence before reporting is expected.
+- **A render whose log shows a font-loading warning is invalid.** If a HyperFrames log contains "fonts still
+  loading …" (often with a transient-failure retry), that chunk was drawn with fallback fonts. Discard the run and
+  re-run it on an idle machine; never classify its differences. (Found in the Handoff 2.4 proof, where one worker
+  drew frames 2983–3975 with fallback fonts while tests were running.)
 - **The reference from now on is the latest merged PNG sequence** (today: the 1.3 output, v0 + the Q6 fix).
   The in-browser oracle against frozen v0 (amendment item 3) stays as the engine's regression test.
 
