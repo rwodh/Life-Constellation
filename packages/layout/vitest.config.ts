@@ -27,7 +27,7 @@ export default defineConfig({
   test: {
     coverage: {
       provider: "v8",
-      include: ["src/geometry.ts", "src/measure.ts", "src/validate.ts"],
+      include: ["src/geometry.ts", "src/measure.ts", "src/validate.ts", "src/auto.ts"],
       reporter: [["text", { skipFull: false }]],
       thresholds: { lines: 90, branches: 80, perFile: true },
     },
@@ -42,6 +42,15 @@ export default defineConfig({
           name: "browser",
           include: ["test/browser/*.test.ts"],
           testTimeout: 300_000,
+          browser: browser(),
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "visual",
+          include: ["test/visual/*.test.ts"],
+          testTimeout: 600_000,
           browser: browser(),
         },
       },

@@ -22,6 +22,8 @@ export {
   labelsAt,
   layoutLabels,
   smoothLabelOffsets,
+  clampLabelDx,
+  labelBounds,
   LABEL_LINE_HEIGHT,
   type Label,
   type LabelBox,

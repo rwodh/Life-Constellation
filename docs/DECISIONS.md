@@ -399,6 +399,20 @@ geometry and label layout (ADR-0001 A2).
 auto-layout stays post-launch. The thresholds are recorded in `packages/layout/README.md`; changing one needs
 the calibration and mutation tests to still pass.
 
+**Amendment (2026-11-27, after the 2.2 and 2.3 reviews).**
+- **`label-overlap`** is an error from 1 s (`labelOverlapSeconds`). That is **the owner's decision**, made after
+  seeing the hand layout's frames. An overlap from 0.2 s up to 1 s is a **warning** (`labelOverlapWarnSeconds`).
+  Passing names overlap briefly because of label smoothing, which slides them apart gradually. The hand
+  layout's baseline is 0 errors; 6 `crossing-in-transit` and 7 `label-overlap` warnings.
+- **`age-covered` ignores heads in transit**, because the axis is drawn on top of them. This is an approved
+  deviation from Handoff 2.2.
+- **Auto-layout:**
+  - `X_MAX` is 990.
+  - Living heads are untangled by 2-opt; inner-lowest still holds for stars.
+  - Arrivals merge only with arrivals, and departures only with departures.
+  - Starting slots go inside out: rank 1, parents, grandparents, rank 4.
+- **Smoothed labels are re-clamped** to the label bounds (Handoff 2.4).
+
 ---
 
 ## Still open (owner decisions, not blocking until Phase 6)

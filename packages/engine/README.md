@@ -78,6 +78,17 @@ No `Math.random`, `Date.now`, `performance.now`, `Date`, timers, `requestAnimati
   `Object.prototype`. Caches and accumulators are now `Map`s and public records have a null prototype.
 - **Input aliasing.** `createCore` now deep-copies and deep-freezes the cast; `core.cast` is that copy.
 
+## Fixed in Handoff 2.4
+
+- **Smoothed labels leaving their bounds.** `smoothLabelOffsets` averages 7 layouts (±0.3 s). Each tap's dx is
+  relative to that tap's `cx`, so a fast crosser's averaged name could leave the bounds `layoutLabels` keeps,
+  `[100 + w/2, W − 14 − w/2]`, and touch the age or run off screen. After averaging, a non-fixed label outside
+  those bounds is clamped with `clampLabelDx` (v0's `clampDx`, now shared with `layoutLabels`). A label
+  inside them keeps its dx exactly: re-clamping every label (`cx + dx − cx`) changes dx by rounding, and that
+  alone moved glyphs a sub-pixel step (43 px in one owner frame). Visible effect: crossers' and leavers' names
+  near the screen edges, for a few frames each. The oracle applies the same change to v0's source text at load
+  time (`withLabelClamp`); `test/browser/label-clamp.intentional-diff.test.ts` bounds the pixel change.
+
 ## State rules (ADR-0009)
 
 1. No context state crosses a frame boundary: any drawing state that isn't set before every use is changed

@@ -43,6 +43,7 @@ Use the seeded `mulberry32` only.
 - Errors must be 0; warnings are reported. Crossings while a line enters or leaves are warnings.
 - The text measure is injected: canvas `measureText` wherever a canvas exists; `approxMeasure` only in Node.
 - A threshold change needs the frame PNG and a reason, and the mutation tests must still pass.
+- `layoutTimeline(timeline, { measure })` returns `{ cast, report, decisions }`; `decisions` says what each repair pass did.
 
 ## Privacy
 - No real user data in fixtures or examples. Use generic roles (Mom, Friend, ...).

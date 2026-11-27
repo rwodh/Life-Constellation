@@ -18,7 +18,8 @@
     "typecheck": "tsc -p tsconfig.core.json --noEmit && tsc -p tsconfig.json --noEmit",
     "test": "vitest run --project node --coverage",
     "test:browser": "vitest run --project browser",
-    "gen:metrics": "vitest run --project metrics"
+    "gen:metrics": "vitest run --project metrics",
+    "compare:owner": "vitest run --project visual"
   },
   "dependencies": {
     "@lc/engine": "workspace:*",

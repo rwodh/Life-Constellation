@@ -506,6 +506,14 @@
     }
     return out;
   }
+  function labelBounds(l, measure) {
+    const w = measure(l.text) + 14;
+    return [100 + w / 2, W - 14 - w / 2];
+  }
+  function clampLabelDx(l, dx, measure) {
+    const [lo, hi] = labelBounds(l, measure);
+    return clamp(l.cx + dx, lo, hi) - l.cx;
+  }
   function layoutLabels(labels, measure) {
     const LH = LABEL_LINE_HEIGHT;
     const placed = [], off = /* @__PURE__ */ Object.create(null);
@@ -522,10 +530,7 @@
         w
       };
     };
-    const clampDx = (l, dx) => {
-      const w = measure(l.text) + 14;
-      return clamp(l.cx + dx, 100 + w / 2, W - 14 - w / 2) - l.cx;
-    };
+    const clampDx = (l, dx) => clampLabelDx(l, dx, measure);
     for (const l of sorted) {
       let dx = l.fixed ? 0 : clampDx(l, 0), dy = 0, slides = 0;
       for (let it = 0; it < 14 && !l.fixed; it++) {
@@ -564,7 +569,12 @@
     const offsets = /* @__PURE__ */ Object.create(null);
     for (const l of now) {
       const a = acc.get(l.key);
-      offsets[l.key] = [a ? a[0] / a[2] : 0, a ? a[1] / a[2] : 0];
+      let dx = a ? a[0] / a[2] : 0;
+      if (!l.fixed) {
+        const [lo, hi] = labelBounds(l, measure);
+        if (l.cx + dx < lo || l.cx + dx > hi) dx = clampLabelDx(l, dx, measure);
+      }
+      offsets[l.key] = [dx, a ? a[1] / a[2] : 0];
     }
     return { labels: now, offsets };
   }
