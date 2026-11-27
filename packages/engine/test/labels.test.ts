@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
+  clampLabelDx,
   createCore,
+  labelBounds,
   labelsAt,
   layoutLabels,
   smoothLabelOffsets,
@@ -33,13 +35,16 @@ function handAverage(core: typeof owner, t: number) {
 describe("labels", () => {
   for (const core of [owner, star]) {
     const times = core.events().map((e) => e.t);
-    test(`smoothLabelOffsets is the 7-tap average (${core.mode})`, () => {
+    test(`smoothLabelOffsets is the 7-tap average, re-clamped (${core.mode})`, () => {
       for (const t of times) {
         const { labels, offsets } = smoothLabelOffsets(core, t, measure);
         const sums = handAverage(core, t);
         for (const l of labels) {
           const s = sums[l.key]!;
-          expect(Object.is(offsets[l.key]![0], s[0] / s[2])).toBe(true);
+          const [lo, hi] = labelBounds(l, measure);
+          const dx = s[0] / s[2];
+          const out = !l.fixed && (l.cx + dx < lo || l.cx + dx > hi);
+          expect(Object.is(offsets[l.key]![0], out ? clampLabelDx(l, dx, measure) : dx)).toBe(true);
           expect(Object.is(offsets[l.key]![1], s[1] / s[2])).toBe(true);
         }
       }

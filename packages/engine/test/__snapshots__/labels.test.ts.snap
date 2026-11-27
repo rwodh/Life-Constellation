@@ -630,7 +630,7 @@ exports[`labels > label offsets at every owner event (regression baseline for Ph
   },
   "91.1s College friend leaves (college1)": {
     "best": [
-      -1.212168,
+      -1.229589,
       0,
     ],
     "college1": [
@@ -672,7 +672,7 @@ exports[`labels > label offsets at every owner event (regression baseline for Ph
   },
   "91.1s College friend leaves (college2)": {
     "best": [
-      -1.212168,
+      -1.229589,
       0,
     ],
     "college1": [
@@ -714,7 +714,7 @@ exports[`labels > label offsets at every owner event (regression baseline for Ph
   },
   "92.5s First love arrives": {
     "best": [
-      -0.621775,
+      -0.635843,
       0,
     ],
     "college1": [

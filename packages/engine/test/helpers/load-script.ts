@@ -73,14 +73,32 @@ export function loadV0(src: string, doc?: Document): V0 {
   return ns;
 }
 
-/** The Handoff 1.3 oracle (ADR-0006 amendment): frozen v0 with ctx.lineCap = "butt" set before every draw. */
+/** v0's drawLabels line that turns the averaged offsets into dx and dy. */
+const V0_LABEL_OFFSETS = "const dx = a ? a[0] / a[2] : 0, dy = a ? a[1] / a[2] : 0;";
+
+/** The Handoff 2.4 change, applied to v0's source text at load time (life.v0.js itself stays frozen):
+ * after averaging, a non-fixed label outside its bounds is clamped again with v0's own clampDx formula. */
+export function withLabelClamp(src: string): string {
+  const at = src.indexOf(V0_LABEL_OFFSETS);
+  if (at < 0 || src.indexOf(V0_LABEL_OFFSETS, at + 1) >= 0)
+    throw new Error("v0 drawLabels offsets line not found exactly once");
+  const clamped =
+    "let dx = a ? a[0] / a[2] : 0; const dy = a ? a[1] / a[2] : 0;" +
+    " if (!l.fixed) { const w = textW(l.text) + 14, lo = 100 + w / 2, hi = W - 14 - w / 2;" +
+    " if (l.cx + dx < lo || l.cx + dx > hi) dx = clamp(l.cx + dx, lo, hi) - l.cx; }";
+  return src.slice(0, at) + clamped + src.slice(at + V0_LABEL_OFFSETS.length);
+}
+
+/** The oracle (ADR-0006 amendment): frozen v0 with ctx.lineCap = "butt" set before every draw (Handoff 1.3)
+ * and smoothed labels re-clamped (Handoff 2.4, `labelClamp`, on by default). */
 export function v0Oracle(
   src: string,
   cast: CastInput,
   canvas: HTMLCanvasElement,
   doc: Document,
+  { labelClamp = true }: { labelClamp?: boolean } = {},
 ): V0Renderer {
-  const v0 = loadV0(src, doc);
+  const v0 = loadV0(labelClamp ? withLabelClamp(src) : src, doc);
   const r = v0.LifeRender!.create(canvas, v0.LifeCore.create(structuredClone(cast)));
   const ctx = canvas.getContext("2d")!;
   return {

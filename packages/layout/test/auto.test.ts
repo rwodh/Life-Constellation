@@ -13,7 +13,6 @@ import {
 } from "../src/index.js";
 import { ownerCast } from "./helpers/casts.js";
 import { randomStory, RANDOM_OPTIONS } from "./helpers/random-story.js";
-import { expectKnownErrors } from "./helpers/known-errors.js";
 import { timelineFromCast } from "./helpers/timeline-from-cast.js";
 
 const layout = (t: Timeline) => layoutTimeline(t, { measure: approxMeasure });
@@ -53,9 +52,11 @@ describe("reference timelines, approxMeasure", () => {
       expect(n, code).toBeLessThanOrEqual(handWarnings.get(code) ?? 0);
   });
 
-  test("synthetic family: exactly the 5 known crosser-label errors", () => {
-    // Handoff 2.4 tightens this to 0
-    expectKnownErrors(synthetic.report.issues);
+  test("synthetic family: 0 errors, and no more warnings per code than the hand layout", () => {
+    expect(synthetic.report.errors).toBe(0);
+    const handWarnings = countBy(hand, "warning");
+    for (const [code, n] of countBy(synthetic.report, "warning"))
+      expect(n, code).toBeLessThanOrEqual(handWarnings.get(code) ?? 0);
   });
 });
 
@@ -125,6 +126,8 @@ function tiny(others: Partial<TimelinePerson>[]): Timeline {
     ],
   };
 }
+const byCode = (r: LayoutResult, severity: string) =>
+  [...countBy(r.report, severity)].map(([code, n]) => `${code} ${n}`).join(", ") || "–";
 const xOf = (r: LayoutResult, id: string) => person(r, id).x!;
 
 describe("rules", () => {
@@ -274,7 +277,7 @@ describe("stress: random stories", () => {
       const ms = performance.now() - t0;
       const passes = r.decisions.filter((d) => d.startsWith("Pass ")).length - 1;
       rows.push(
-        `| ${seed} | ${timeline.people.length} | ${r.report.errors} | ${r.report.warnings} | ${passes} | ${ms.toFixed(0)} |`,
+        `| ${seed} | ${timeline.people.length} | ${r.report.errors} | ${byCode(r, "error")} | ${r.report.warnings} | ${passes} | ${ms.toFixed(0)} |`,
       );
       expect(validateCast(r.cast).filter((i) => i.severity === "error")).toEqual([]);
       const core = createCore(r.cast);
@@ -286,7 +289,9 @@ describe("stress: random stories", () => {
     });
   }
   test("stress table", () => {
-    console.log(["| seed | people | errors | warnings | passes | ms |", ...rows].join("\n"));
+    console.log(
+      ["| seed | people | errors | errors by code | warnings | passes | ms |", ...rows].join("\n"),
+    );
   });
 });
 
