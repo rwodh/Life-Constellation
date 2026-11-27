@@ -10,3 +10,4 @@ export {
   type ValidateOptions,
 } from "./validate.js";
 export { approxMeasure, type TextMeasure } from "./measure.js";
+export { layoutTimeline, LAYOUT_CONSTANTS, type LayoutOptions, type LayoutResult } from "./auto.js";
