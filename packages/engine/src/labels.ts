@@ -79,6 +79,18 @@ export function labelsAt(core: Core, t: number): Label[] {
   return out;
 }
 
+/** The range a label's centre x is kept in: [100 + w/2, W − 14 − w/2], w = measure(text) + 14. */
+export function labelBounds(l: Label, measure: TextMeasure): readonly [lo: number, hi: number] {
+  const w = measure(l.text) + 14;
+  return [100 + w / 2, W - 14 - w / 2];
+}
+
+/** v0 clampDx: the dx that keeps a label's centre inside labelBounds. */
+export function clampLabelDx(l: Label, dx: number, measure: TextMeasure): number {
+  const [lo, hi] = labelBounds(l, measure);
+  return clamp(l.cx + dx, lo, hi) - l.cx;
+}
+
 /** v0 layout: slide a name sideways on a small overlap, move it a line out on a big one. */
 export function layoutLabels(labels: readonly Label[], measure: TextMeasure): LabelLayout {
   const LH = LABEL_LINE_HEIGHT;
@@ -97,10 +109,7 @@ export function layoutLabels(labels: readonly Label[], measure: TextMeasure): La
       w,
     };
   };
-  const clampDx = (l: Label, dx: number) => {
-    const w = measure(l.text) + 14;
-    return clamp(l.cx + dx, 100 + w / 2, W - 14 - w / 2) - l.cx;
-  };
+  const clampDx = (l: Label, dx: number) => clampLabelDx(l, dx, measure);
   for (const l of sorted) {
     let dx = l.fixed ? 0 : clampDx(l, 0),
       dy = 0,
@@ -125,7 +134,11 @@ export function layoutLabels(labels: readonly Label[], measure: TextMeasure): La
   return { offsets: off, boxes: placed };
 }
 
-/** v0 drawLabels maths: 7-tap weighted average (k = -3..3, weight 4-|k|) of layoutLabels(labelsAt(t + k*0.1)). */
+/** v0 drawLabels maths: 7-tap weighted average (k = -3..3, weight 4-|k|) of layoutLabels(labelsAt(t + k*0.1)),
+ * then (Handoff 2.4, not v0) the averaged dx of every non-fixed label clamped again: each tap's dx is relative
+ * to that tap's cx, so for a fast crosser the average could leave the bounds layoutLabels keeps. A label inside
+ * its bounds keeps its dx exactly: clampLabelDx's cx + dx − cx changes dx by rounding, which can move a glyph a
+ * sub-pixel step. */
 export function smoothLabelOffsets(
   core: Core,
   t: number,
@@ -148,7 +161,12 @@ export function smoothLabelOffsets(
   const offsets: Record<string, Vec2> = Object.create(null);
   for (const l of now) {
     const a = acc.get(l.key);
-    offsets[l.key] = [a ? a[0] / a[2] : 0, a ? a[1] / a[2] : 0];
+    let dx = a ? a[0] / a[2] : 0;
+    if (!l.fixed) {
+      const [lo, hi] = labelBounds(l, measure);
+      if (l.cx + dx < lo || l.cx + dx > hi) dx = clampLabelDx(l, dx, measure);
+    }
+    offsets[l.key] = [dx, a ? a[1] / a[2] : 0];
   }
   return { labels: now, offsets };
 }
