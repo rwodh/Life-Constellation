@@ -182,6 +182,16 @@ export function compileTimeline(
       );
       continue;
     }
+    if (hint?.show !== "cross" && rel.until && age(rel.until, born) < 0) {
+      add(
+        "warning",
+        "ended-before-owner",
+        relPath(rel, "until"),
+        `${name}'s time with ${owner.name.trim()} ended before ${owner.name.trim()} was born, so isn't shown.`,
+        [person.id],
+      );
+      continue;
+    }
     const placeholder = { kind: "family" } as const;
     const stays = { kind: "stays" } as const;
     drafts.push({
@@ -263,6 +273,8 @@ export function compileTimeline(
     if (
       d.presence.kind === "join" &&
       d.exit.kind !== "stays" &&
+      d.role !== "sibling" &&
+      d.role !== "child" &&
       d.exit.at - d.presence.at < MIN_STAY
     )
       add(
