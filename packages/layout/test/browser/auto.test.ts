@@ -125,6 +125,35 @@ test("short-stay family: generic names, valid cast, and frames around the siblin
 
   expect(castErrors).toEqual([]);
   expect(result.report.errors).toBe(0);
+
+  const leavingStory = structuredClone(story);
+  delete leavingStory.people[3]!.died;
+  leavingStory.relationships[2]!.until = { year: 1993, month: 8 };
+  const leavingCompiled = compileTimeline(leavingStory, SYNTHETIC_OPTIONS);
+  expect(leavingCompiled.issues).toEqual([]);
+  const leavingTimeline = leavingCompiled.timeline!;
+  const sibling = leavingTimeline.people.find((person) => person.id === "sibling-2")!;
+  expect(sibling.exit.kind).toBe("leaves");
+  expect(Math.abs((sibling.exit as { at: number }).at - (3 + 5 / 12))).toBeLessThan(1e-9);
+  const leaving = layoutTimeline(leavingTimeline, { measure: realMeasure() });
+  const leavingCastErrors = validateCast(leaving.cast).filter(
+    (issue) => issue.severity === "error",
+  );
+  const leavingCore = createCore(leaving.cast);
+  await saveFrame(leaving.cast, leavingCore.tAt(3.5), "short-family-leaving-age-3.5");
+  await commands.writeFile(
+    "test/__artifacts__/short-family-leaving-layout.md",
+    [
+      `family exit: ${sibling.exit.kind} at ${(sibling.exit as { at: number }).at.toFixed(4)}`,
+      `${leaving.report.errors} layout errors, ${leaving.report.warnings} warnings`,
+      `${leavingCastErrors.length} cast errors`,
+      ...leaving.report.issues.map(
+        (issue) => `- ${issue.severity} ${issue.code}: ${issue.message}`,
+      ),
+    ].join("\n"),
+  );
+  expect(leavingCastErrors).toEqual([]);
+  expect(leaving.report.errors).toBe(0);
 });
 
 const round = (v: number) => Math.round(v * 100) / 100;

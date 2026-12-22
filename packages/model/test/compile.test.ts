@@ -539,6 +539,17 @@ describe("compile rules", () => {
     expect(compile(s).issues[0]!.message).toContain("crosser");
   });
 
+  test("a friend with the sibling's short dates still gets too-short and crosser advice", () => {
+    const s = syntheticFamily();
+    s.relationships[7]!.since = { year: 1993, month: 3 };
+    delete s.relationships[7]!.until;
+    delete s.relationships[7]!.untilKind;
+    s.people[8]!.died = { year: 1993, month: 8 };
+
+    expect(codes(s)).toEqual([["error", "too-short", "people[8].died"]]);
+    expect(compile(s).issues[0]!.message).toContain("show them as a crosser instead");
+  });
+
   test("a sibling who dies at age 3.4 compiles without issues", () => {
     const s = syntheticFamily();
     s.people[6]!.born = { year: 1993, month: 3 };
@@ -555,23 +566,23 @@ describe("compile rules", () => {
 
   test("a child who dies at age 3.4 compiles without issues", () => {
     const s = syntheticFamily();
-    s.people[17]!.born = { year: 1993, month: 3 };
-    s.people[17]!.died = { year: 1993, month: 8 };
-    s.constellation.hints = s.constellation.hints.filter((hint) => hint.personId !== "child");
+    s.people[17]!.born = { year: 2020, month: 3 };
+    s.people[17]!.died = { year: 2020, month: 8 };
 
     const result = compile(s);
     expect(result.issues).toEqual([]);
     const child = person(result.timeline!, "child");
-    expect(child.presence).toEqual({ kind: "join", at: 3, from: "me" });
+    expect(child.presence).toEqual({ kind: "join", at: 30, from: "partner" });
     expect(child.exit.kind).toBe("star");
-    near((child.exit as { at: number }).at, 3 + 5 / 12);
-    expect(Number((child.exit as { at: number }).at.toFixed(1))).toBe(3.4);
+    near((child.exit as { at: number }).at, 30 + 5 / 12);
+    expect(Number((child.exit as { at: number }).at.toFixed(1))).toBe(30.4);
   });
 
   test("a relationship that ended before the owner was born is hidden with a warning", () => {
     const s = syntheticFamily();
     s.relationships[14]!.since = { year: 1987 };
     s.relationships[14]!.until = { year: 1989 };
+    // Partner is hidden here, so remove the child's enterFrom reference to it.
     s.constellation.hints = s.constellation.hints.filter((hint) => hint.personId !== "child");
 
     const result = compile(s);
@@ -587,6 +598,7 @@ describe("compile rules", () => {
     s.people[15]!.died = { year: 1988 };
     s.relationships[14]!.since = { year: 1987 };
     s.relationships[14]!.until = { year: 1989 };
+    // Partner is hidden here, so remove the child's enterFrom reference to it.
     s.constellation.hints = s.constellation.hints.filter((hint) => hint.personId !== "child");
 
     expect(codes(s)).toEqual([["warning", "died-before-owner", "people[15].died"]]);
