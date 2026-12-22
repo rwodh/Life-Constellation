@@ -26,6 +26,7 @@ export type StoryIssueCode =
   | "cross-not-allowed"
   | "future-date"
   | "died-before-owner"
+  | "ended-before-owner"
   | "too-short"
   | "enter-from-absent"
   | "near-today"

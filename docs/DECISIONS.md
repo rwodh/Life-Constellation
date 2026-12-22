@@ -347,6 +347,11 @@ keep in IndexedDB for months and to read back after the format changes.
 8. **No runtime dependencies.** Validation is hand-written (structural `parseStory` + semantic `validateStory`),
    following the ADR-0009 rules (`Map`/`Set`, `Object.hasOwn`, null-prototype records).
 
+9. **Short family stays and pre-birth relationships** (Handoff 2.5). A sibling or child who joins and dies in
+   under a year is still compiled without an issue; family cannot be shown as a crosser. A non-crossing person
+   whose relationship with the owner ended before the owner was born is omitted with an `ended-before-owner`
+   warning. A death before the owner's birth keeps precedence and reports `died-before-owner`.
+
 **Consequences.** The editor's "what happens" choice maps to facts plus hints: *family* and *joins* come from
 dates, *leaves* from `until`, *becomes a star* from `died`, *crosses* from the hint. People who died before the
 owner was born aren't shown yet (compile reports it). A future relationship-history feature needs a schema
